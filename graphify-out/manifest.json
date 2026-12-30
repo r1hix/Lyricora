@@ -1,7 +1,7 @@
 {
   "Package.swift": {
-    "mtime": 1798627887.9764872,
-    "seen": 1798627942.451595,
+    "mtime": 1798642606.350779,
+    "seen": 1798646537.8522382,
     "ast_hash": "d7d2c1567a683ba6c0c5a3cfc5f40f5d",
     "semantic_hash": "d7d2c1567a683ba6c0c5a3cfc5f40f5d"
   },
@@ -18,14 +18,14 @@
     "semantic_hash": "3ae10ed2f67cfaf203a5db2ad26ff0ac"
   },
   "Sources/Lyricora/Models/LyricModels.swift": {
-    "mtime": 1798627888.0233512,
-    "seen": 1798627942.451653,
+    "mtime": 1798642545.0373924,
+    "seen": 1798646537.8523011,
     "ast_hash": "545f43f93bfc24e74877de48b487761f",
     "semantic_hash": "545f43f93bfc24e74877de48b487761f"
   },
   "Sources/Lyricora/Models/PlaybackState.swift": {
-    "mtime": 1798627194.4016771,
-    "seen": 1798627407.783519,
+    "mtime": 1798642545.0377584,
+    "seen": 1798646537.852302,
     "ast_hash": "229872cf855bd4071a69d046e0da0ce1",
     "semantic_hash": "229872cf855bd4071a69d046e0da0ce1"
   },
@@ -36,8 +36,8 @@
     "semantic_hash": "9ee382f2f099d48d7f30f4716ab927c9"
   },
   "Sources/Lyricora/Services/LyricsService.swift": {
-    "mtime": 1798627888.0356183,
-    "seen": 1798627942.451723,
+    "mtime": 1798642545.0390332,
+    "seen": 1798646537.8523278,
     "ast_hash": "2f31df777469731d1da9ab7892ad32b4",
     "semantic_hash": "2f31df777469731d1da9ab7892ad32b4"
   },
@@ -48,14 +48,14 @@
     "semantic_hash": "78bea23f9abbed73a1e217ec5f92df6d"
   },
   "Sources/Lyricora/Services/SpotifyObserver.swift": {
-    "mtime": 1798627888.0431018,
-    "seen": 1798627942.451766,
+    "mtime": 1798642545.0394452,
+    "seen": 1798646537.852351,
     "ast_hash": "d0d0f07eea131c92bcaf7c839cce4295",
     "semantic_hash": "d0d0f07eea131c92bcaf7c839cce4295"
   },
   "Sources/Lyricora/Services/TouchBarService.swift": {
-    "mtime": 1798642129.1813874,
-    "seen": 1798642312.584805,
+    "mtime": 1798642545.0398922,
+    "seen": 1798646537.852352,
     "ast_hash": "b44fd71416afe67a45948b6a85a97e86",
     "semantic_hash": "b44fd71416afe67a45948b6a85a97e86"
   },
@@ -72,8 +72,8 @@
     "semantic_hash": "0845f7dbcc9c5a232922802086597d52"
   },
   "Sources/Lyricora/Views/ContentView.swift": {
-    "mtime": 1798642129.1939812,
-    "seen": 1798642312.584851,
+    "mtime": 1798642545.04021,
+    "seen": 1798646537.852397,
     "ast_hash": "1bee2f38e6fedc4908e50d5f44f8c7b7",
     "semantic_hash": "1bee2f38e6fedc4908e50d5f44f8c7b7"
   },
@@ -90,8 +90,8 @@
     "semantic_hash": "0bb4238e5fb36d7ae89d16bd8b9f8c9a"
   },
   "Sources/Lyricora/Views/TouchBarLyricsView.swift": {
-    "mtime": 1798627194.4026463,
-    "seen": 1798627407.783653,
+    "mtime": 1798642545.040435,
+    "seen": 1798646537.85244,
     "ast_hash": "fe7d8ec51837ad8c1ef16dbc86ba5f18",
     "semantic_hash": "fe7d8ec51837ad8c1ef16dbc86ba5f18"
   },
@@ -102,99 +102,153 @@
     "semantic_hash": "8cf4f0ff260eb98bfa2c4b3ce67fe399"
   },
   "Tests/LyricoraTests/LyricoraTests.swift": {
-    "mtime": 1798627194.4027958,
-    "seen": 1798627407.783674,
+    "mtime": 1798642606.3512871,
+    "seen": 1798646537.852462,
     "ast_hash": "5ef74b1a530b6b4067acf6f3aed23b2d",
     "semantic_hash": "5ef74b1a530b6b4067acf6f3aed23b2d"
   },
   "build_app.sh": {
-    "mtime": 1798627810.1454442,
-    "seen": 1798627942.4519548,
+    "mtime": 1798642545.0410404,
+    "seen": 1798646537.852463,
     "ast_hash": "64a74805d077a0010865bba5fa2be42e",
     "semantic_hash": "64a74805d077a0010865bba5fa2be42e"
   },
   "Sources/Lyricora/Models/UIModes.swift": {
-    "mtime": 1798627194.4018009,
-    "seen": 1798627407.78352,
+    "mtime": 1798642545.037983,
+    "seen": 1798646537.852303,
     "ast_hash": "3444ec7a66688e2cc8023e00c9fcecfb",
     "semantic_hash": "3444ec7a66688e2cc8023e00c9fcecfb"
   },
   "Sources/Lyricora/Services/ServiceProtocols.swift": {
-    "mtime": 1798627194.4020715,
-    "seen": 1798627407.783544,
+    "mtime": 1798642545.0391643,
+    "seen": 1798646537.8523278,
     "ast_hash": "5ec6203979dddb25f728347899789841",
     "semantic_hash": "5ec6203979dddb25f728347899789841"
   },
   "core/Cargo.toml": {
-    "mtime": 1798627683.3803375,
-    "seen": 1798627942.451956,
+    "mtime": 1798642545.041861,
+    "seen": 1798646537.8524642,
     "ast_hash": "1cfa2029cb4fb906da982028994eff36",
     "semantic_hash": "1cfa2029cb4fb906da982028994eff36"
   },
   "core/src/artwork.rs": {
-    "mtime": 1798627669.7846625,
-    "seen": 1798627942.451958,
+    "mtime": 1798642545.043391,
+    "seen": 1798646537.852465,
     "ast_hash": "42c8264701338370c5ffe37123496674",
     "semantic_hash": "42c8264701338370c5ffe37123496674"
   },
   "core/src/cache.rs": {
-    "mtime": 1798627669.78542,
-    "seen": 1798627942.4519591,
+    "mtime": 1798642545.0441086,
+    "seen": 1798646537.852467,
     "ast_hash": "cd6d9c80b647af352681372a58072437",
     "semantic_hash": "cd6d9c80b647af352681372a58072437"
   },
   "core/src/lib.rs": {
-    "mtime": 1798627669.7855587,
-    "seen": 1798627942.45196,
+    "mtime": 1798642545.0443125,
+    "seen": 1798646537.852467,
     "ast_hash": "ebb26ae36fd36b1bc4e435141d9db95d",
     "semantic_hash": "ebb26ae36fd36b1bc4e435141d9db95d"
   },
   "core/src/lrc.rs": {
-    "mtime": 1798627669.7858596,
-    "seen": 1798627942.451961,
+    "mtime": 1798642545.0449567,
+    "seen": 1798646537.852468,
     "ast_hash": "76765bd53b8936b5f3a907026a1bdd21",
     "semantic_hash": "76765bd53b8936b5f3a907026a1bdd21"
   },
   "core/src/lyrics.rs": {
-    "mtime": 1798627669.7860518,
-    "seen": 1798627942.451961,
+    "mtime": 1798642545.0454078,
+    "seen": 1798646537.852469,
     "ast_hash": "08adaa8e45e6c46576290430bf9a15f2",
     "semantic_hash": "08adaa8e45e6c46576290430bf9a15f2"
   },
   "core/src/models.rs": {
-    "mtime": 1798627669.786261,
-    "seen": 1798627942.451962,
+    "mtime": 1798642545.0456455,
+    "seen": 1798646537.85247,
     "ast_hash": "dbb2051aee6252904373a900789e1792",
     "semantic_hash": "dbb2051aee6252904373a900789e1792"
   },
   "core/src/platform.rs": {
-    "mtime": 1798627669.7864566,
-    "seen": 1798627942.451963,
+    "mtime": 1798642545.045815,
+    "seen": 1798646537.85247,
     "ast_hash": "5597e8f1cbf8f0f9e8408a3f33394a8a",
     "semantic_hash": "5597e8f1cbf8f0f9e8408a3f33394a8a"
   },
   "core/src/sync.rs": {
-    "mtime": 1798627669.7874844,
-    "seen": 1798627942.451963,
+    "mtime": 1798642545.0460572,
+    "seen": 1798646537.852471,
     "ast_hash": "f45aa7f90b9a5ffe27760b90d0bd0af7",
     "semantic_hash": "f45aa7f90b9a5ffe27760b90d0bd0af7"
   },
   "Sources/Lyricora/Services/CoreBridge.swift": {
-    "mtime": 1798627887.9902139,
-    "seen": 1798627942.451722,
+    "mtime": 1798642545.0387816,
+    "seen": 1798646537.8523269,
     "ast_hash": "5c1cd38771da915a5b7384db40253a20",
     "semantic_hash": "5c1cd38771da915a5b7384db40253a20"
   },
   "core/build_xcframework.sh": {
-    "mtime": 1798627810.1259868,
-    "seen": 1798627942.451957,
+    "mtime": 1798642545.0425756,
+    "seen": 1798646537.8524642,
     "ast_hash": "55346e23acd33ea0f4844d691f99af43",
     "semantic_hash": "55346e23acd33ea0f4844d691f99af43"
   },
   "core/src/bin/uniffi-bindgen.rs": {
-    "mtime": 1798627683.388394,
-    "seen": 1798627942.4519591,
+    "mtime": 1798642545.043868,
+    "seen": 1798646537.8524659,
     "ast_hash": "b1736e46e3195b6d5f35e3a2ee20a121",
     "semantic_hash": "b1736e46e3195b6d5f35e3a2ee20a121"
+  },
+  "platform-media/Cargo.toml": {
+    "mtime": 1798645309.84905,
+    "seen": 1798646537.852475,
+    "ast_hash": "a9a89db8320e97071017eac1c27c75b3",
+    "semantic_hash": "a9a89db8320e97071017eac1c27c75b3"
+  },
+  "platform-media/src/adapter.rs": {
+    "mtime": 1798644160.798804,
+    "seen": 1798646537.852476,
+    "ast_hash": "f97bfb5dfc3fb342bd7e6c90edfea0d4",
+    "semantic_hash": "f97bfb5dfc3fb342bd7e6c90edfea0d4"
+  },
+  "platform-media/src/error.rs": {
+    "mtime": 1798644160.799028,
+    "seen": 1798646537.8524768,
+    "ast_hash": "2bedd16af7d155182af12823c825471c",
+    "semantic_hash": "2bedd16af7d155182af12823c825471c"
+  },
+  "platform-media/src/filter.rs": {
+    "mtime": 1798644160.7992737,
+    "seen": 1798646537.8524768,
+    "ast_hash": "b905dbb271ab84825f0ce6d98d0fe224",
+    "semantic_hash": "b905dbb271ab84825f0ce6d98d0fe224"
+  },
+  "platform-media/src/lib.rs": {
+    "mtime": 1798644230.2945116,
+    "seen": 1798646537.852478,
+    "ast_hash": "a61658cf9ba26bf2fdde6df0c14c20cf",
+    "semantic_hash": "a61658cf9ba26bf2fdde6df0c14c20cf"
+  },
+  "platform-media/src/linux.rs": {
+    "mtime": 1798645309.8493333,
+    "seen": 1798646537.852479,
+    "ast_hash": "961ebe94926acabe5e62ceb384bdc658",
+    "semantic_hash": "961ebe94926acabe5e62ceb384bdc658"
+  },
+  "platform-media/src/linux_mapping.rs": {
+    "mtime": 1798644185.630101,
+    "seen": 1798646537.852479,
+    "ast_hash": "bf5097bbe60cf0cc037a4b751a031b2d",
+    "semantic_hash": "bf5097bbe60cf0cc037a4b751a031b2d"
+  },
+  "platform-media/src/windows.rs": {
+    "mtime": 1798645376.150644,
+    "seen": 1798646537.85248,
+    "ast_hash": "ed8bd823030e220e936401a80068be19",
+    "semantic_hash": "ed8bd823030e220e936401a80068be19"
+  },
+  "platform-media/src/windows_mapping.rs": {
+    "mtime": 1798644230.2947495,
+    "seen": 1798646537.8524811,
+    "ast_hash": "c1e3238ddd0cbef31cd6416b9ff0ee23",
+    "semantic_hash": "c1e3238ddd0cbef31cd6416b9ff0ee23"
   }
 }

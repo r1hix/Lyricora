@@ -20,6 +20,17 @@ lyricora/
 │       ├── artwork.rs         # iTunes Search artwork fallback lookup
 │       └── platform.rs        # Traits: PlaybackObserver (host -> core)
 ├── platform-media/            # Rust media observers for Windows/Linux only (Phase 3)
+│   ├── Cargo.toml             # Standalone crate (no root workspace); target-gated zbus/windows
+│   └── src/
+│       ├── lib.rs             # Re-exports & current_platform_backend_name()
+│       ├── error.rs           # MediaError
+│       ├── filter.rs          # Spotify-only MPRIS/SMTC filters
+│       ├── adapter.rs         # MediaEventEmitter, MonotonicClock, MediaSessionAdapter
+│       ├── linux_mapping.rs   # Cross-platform MPRIS normalization & unit tests
+│       ├── linux.rs           # #[cfg(target_os = "linux")] MprisSpotifyObserver (zbus 6)
+│       ├── windows_mapping.rs # Cross-platform SMTC normalization & unit tests
+│       └── windows.rs         # #[cfg(target_os = "windows")] SmtcSpotifyObserver (windows 0.101)
+├── .github/workflows/ci.yml   # Cross-platform CI matrix (ubuntu, windows, macos) + Swift tests
 ├── bindings/                  # UniFFI-generated Swift bindings (gitignored build output)
 ├── Sources/                   # macOS SwiftUI + AppKit shell (unchanged UX)
 ├── apps/
@@ -140,17 +151,18 @@ Follow these phases **in order**. Do not skip ahead until the current phase's ex
 ---
 
 ### Phase 3: Cross-Platform Playback Backends (Non-macOS)
-**Branch**: `feat/platform-media-observers`
+**Branches**: `feat/platform-media-scaffold`, `feat/platform-media-linux-mpris`, `feat/platform-media-windows-smtc`, `feat/ci-cross-platform-checks`, `fix/platform-media-linux-zbus`, `fix/platform-media-windows-smtc` *(all merged to `dev`)*
 
-Implement OS media session observers in `platform-media/` (behind `cfg(target_os = ...)`; not compiled on macOS):
-- **Windows**: SMTC via the `windows` crate.
-- **Linux**: MPRIS over D-Bus via `zbus`.
+Implement OS media session observers in `platform-media/` (standalone crate with path dependency on `../core`, target-gated dependencies; not compiled on macOS):
+- **Shared scaffold**: `MediaEventEmitter<O: PlaybackObserver>`, `MonotonicClock`, `MediaSessionAdapter`, `poll_once`, and Spotify-only filters (`filter.rs`).
+- **Windows**: SMTC via `windows = "0.101"` (`Foundation`, `Foundation_Collections`, `Media_Control`), plus cross-platform `windows_mapping.rs`.
+- **Linux**: MPRIS over D-Bus via `zbus = "6.11"` (`tokio`, `proxy`), plus cross-platform `linux_mapping.rs`.
 
 Emit the normalized events defined in `platform.rs`, filtered to Spotify per the contracts above.
 
 **Exit Criteria**:
-- Trait-based mock tests pass on all platforms.
-- Compiles cleanly behind `cfg` gates without breaking macOS builds.
+- Trait-based mock tests and cross-platform mapping tests pass on all platforms (19/19 in `platform-media`, verified in GitHub Actions across `ubuntu-latest`, `windows-latest`, and `macos-latest`).
+- Compiles cleanly behind `cfg` gates without breaking macOS builds (`cargo tree` asserts neither `zbus` nor `windows` leaks into macOS).
 
 ---
 
