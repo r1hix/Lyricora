@@ -6,6 +6,17 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Cross-platform GitHub Actions CI for `dev`
+- **Context**: Phase 3 adds `#[cfg(target_os = "linux")]` (`zbus`) and `#[cfg(target_os = "windows")]` (`windows`) backends that cannot be compiled on local macOS toolchains.
+- **Decision**:
+  - Add `.github/workflows/ci.yml` targeting `push` and `pull_request` on `dev` (plus `workflow_dispatch`) with a `rust` matrix across `ubuntu-latest`, `windows-latest`, and `macos-latest`, plus a `macos-swift` job running `./core/build_xcframework.sh` and `swift test`.
+  - Gate `platform-media` steps on `hashFiles('platform-media/Cargo.toml') != ''` so CI succeeds on `dev` both before and after `feat/platform-media-scaffold` lands.
+  - On macOS, assert via `cargo tree` that neither `zbus` nor `windows` enters the `platform-media` dependency graph.
+  - Keep release packaging, signing, and installers scoped to Phase 5 (`feat/ci-cross-platform-build`).
+- **Rejected Alternatives**:
+  - Installing Linux/Windows cross-compile toolchains only on macOS runners: native runners verify WinRT and D-Bus targets directly with less setup fragility.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 2 QA fix: Touch Bar mode switching and off-mode reset
 - **Context**: QA found two pre-existing Touch Bar bugs: switching modes from Line by Line left the modal bar stuck, and setting mode to Off did not dismiss the override back to macOS defaults.
 - **Decision**:

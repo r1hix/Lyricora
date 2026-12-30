@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - name: Cache platform-media crates
+        if: hashFiles('platform-media/Cargo.toml') != ''
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platform-media
+          shared-key: platform-media
+
+      - name: Test lyricora-core
+        run: cargo test --manifest-path core/Cargo.toml
+
+      - name: Check platform-media (all targets)
+        if: hashFiles('platform-media/Cargo.toml') != ''
+        run: cargo check --all-targets --manifest-path platform-media/Cargo.toml
+
+      - name: Test platform-media
+        if: hashFiles('platform-media/Cargo.toml') != ''
+        run: cargo test --manifest-path platform-media/Cargo.toml
+
+      - name: Verify non-macOS backends are excluded on macOS
+        if: runner.os == 'macOS' && hashFiles('platform-media/Cargo.toml') != ''
+        shell: bash
+        run: |
+          if cargo tree --manifest-path platform-media/Cargo.toml | grep -qE '(^| )(zbus|windows) v'; then
+            echo "::error::Non-macOS backend crate (zbus or windows) leaked into macOS dependency tree!"
+            exit 1
+          fi
+
+  macos-swift:
+    name: macOS Swift Tests
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+          shared-key: core-universal
+
+      - name: Build universal xcframework & Swift bindings
+        run: ./core/build_xcframework.sh
+
+      - name: Run Swift tests
+        run: swift test
