@@ -7,7 +7,7 @@ This document defines the repository structure, branch roles, path boundaries, a
 ## 1. Project Overview
 - **Name**: Lyricora
 - **Platform**: macOS 14.0+ (Apple Silicon & Intel)
-- **Frameworks**: SwiftUI, AppKit, Observation
+- **Frameworks**: SwiftUI, AppKit, Observation, Rust (`lyricora-core` via UniFFI)
 - **Core Functionality**: Dynamic desktop lyrics overlay (Mini HUD, Full Overlay, Ambient Canvas) and native macOS Touch Bar integration with Spotify sync.
 - **App Bundle Builder**: `./build_app.sh` (produces `./build/Lyricora.app`)
 
@@ -39,9 +39,9 @@ This repository maintains a strict two-branch separation of concerns:
 ### `dev` Branch (Active Development & Architecture)
 - **Purpose**: All active development, testing, architectural analysis, and debugging.
 - **Allowed Paths**:
-  - All paths from `master` (`Sources/`, `Resources/`, `build_app.sh`, etc.)
+  - All paths from `master` (`Sources/`, `core/`, `Resources/`, `build_app.sh`, etc.)
   - `Tests/` — Unit test suite (`Tests/LyricoraTests/`).
-  - `Package.swift` — Includes both `Lyricora` target and `LyricoraTests` test target.
+  - `Package.swift` — Includes `lyricora_coreFFI`, `LyricoraCoreBindings`, `Lyricora`, and `LyricoraTests` targets.
   - `graphify-out/` — Architecture dependency graphs, community clusters, and reports:
     - `GRAPH_REPORT.md` — Architectural overview and module community analysis.
     - `graph.html` — Interactive visual architecture graph.
@@ -89,8 +89,9 @@ Use lowercase kebab-case only. Do not commit directly to `master`.
    - Switch to `master`: `git checkout master`
    - Only check out user-facing files from `dev`:
      ```bash
-     git checkout dev -- Sources/ Resources/ build_app.sh   # plus core/ once it exists
+     git checkout dev -- Sources/ core/ Resources/ build_app.sh README.md AGENTS.md
      ```
+   - Keep `master`'s release `Package.swift` (with `lyricora_coreFFI`, `LyricoraCoreBindings`, `Lyricora` — no `LyricoraTests`) and release `.gitignore` (explicitly excluding `Tests/`, `bindings/`, `core/target/`, and `graphify-out/`).
    - **Never** run a plain `git merge dev` into `master` (as this would pollute `master` with `Tests/`, `graphify-out/`, and conflicting package/gitignore settings).
    - Verify the build on `master` with `./build_app.sh`.
    - Commit and push to `origin/master`.
@@ -108,7 +109,8 @@ Use lowercase kebab-case only. Do not commit directly to `master`.
   - UI initialization (e.g. creating floating windows, presenting modal Touch Bars) must happen in or after `applicationDidFinishLaunching` (or via `DispatchQueue.main.async`).
   - Never trigger modal AppKit overlays or `NSHostingView` layouts synchronously inside `@Observable` / `@State` property initializers or `init()` methods, as this triggers `AttributeGraph` re-entrancy assertion crashes (`AG::precondition_failure`).
 - **Touch Bar Service**:
-  - The Touch Bar service uses `presentSystemModalTouchBar:placement:systemTrayItemIdentifier:` to display the Touch Bar. This method requires a system tray item identifier to be registered with the system.
-  - When `currentMode` changes, `updateTouchBarPresence` is called, which removes the old system tray item and registers a new one. This is necessary to avoid the Touch Bar not appearing after mode changes.
+  - `TouchBarService` uses `presentSystemModalTouchBar:placement:systemTrayItemIdentifier:` with a registered system tray item.
+  - Keep `presentedModalTouchBar` separate from `currentTouchBar` (the window bar) so `makeTouchBar()` never clobbers the reference passed to `dismissSystemModalTouchBar:`.
+  - When `mode` changes, `didSet` dismisses the modal bar, calls `DFRElementSetControlStripPresenceForIdentifier(false)` *before* removing the system tray item, and re-runs `updateTouchBarPresence`. In `.off` mode, reset `DFRSystemModalShowsCloseBoxWhenFrontMost(true)`, `NSApp.touchBar = nil`, and `window.touchBar = nil` so macOS restores its default Touch Bar.
 - **Other**:
   - Use graphify data `graphify-out/` for architectural insights and improvements.
