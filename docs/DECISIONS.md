@@ -6,6 +6,30 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Phase 2 QA fix: Touch Bar mode switching and off-mode reset
+- **Context**: QA found two pre-existing Touch Bar bugs: switching modes from Line by Line left the modal bar stuck, and setting mode to Off did not dismiss the override back to macOS defaults.
+- **Decision**:
+  - Track `presentedModalTouchBar` separately from `currentTouchBar` (the window bar) so `makeTouchBar()` never clobbers the reference needed to dismiss the system modal Touch Bar.
+  - Prefer `dismissSystemModalTouchBar:` (instead of `minimizeSystemModalTouchBar:`) when tearing down the modal bar, and always dismiss + retract Control Strip presence (`DFRElementSetControlStripPresenceForIdentifier(false)`) *before* removing the system tray item.
+  - Reset `DFRSystemModalShowsCloseBoxWhenFrontMost(true)`, `NSApp.touchBar = nil`, and `window.touchBar = nil` in `.off` mode so macOS restores its default Touch Bar.
+  - Removed the redundant SwiftUI `.touchBar` modifier from `ContentView` (which conflicted with `TouchBarService` / `LyricoraWindow.makeTouchBar()`).
+- **Ref**: [TouchBarService.swift](../Sources/Lyricora/Services/TouchBarService.swift)
+
+### 2026-12-30 — Phase 2: UniFFI Swift bindings, xcframework, and macOS bridge
+- **Context**: Wiring the macOS SwiftUI + AppKit shell to `lyricora-core` without changing any macOS UI files.
+- **Decision**:
+  - Added an optional `bindgen` feature (`uniffi/cli`) and `core/src/bin/uniffi-bindgen.rs` so binding generation always matches the pinned `uniffi` crate version without requiring a global `uniffi-bindgen` install.
+  - Added `core/build_xcframework.sh` (invoked by `build_app.sh`): builds `aarch64-apple-darwin` and `x86_64-apple-darwin` release staticlibs with `MACOSX_DEPLOYMENT_TARGET=14.0`, combines with `lipo`, generates Swift bindings + C header + modulemap into gitignored `bindings/`, and packages `bindings/LyricoraCoreFFI.xcframework`.
+  - Named the SwiftPM bindings target `LyricoraCoreBindings` (instead of `LyricoraCore`) to avoid Swift namespace shadowing with the UniFFI `class LyricoraCore`.
+  - Linked `Security`, `CoreFoundation`, and `SystemConfiguration` on `LyricoraCoreBindings` for `rustls-platform-verifier` / `aws-lc-rs`.
+  - Added lazy, thread-safe `CoreBridge` pointing cache storage at `~/Library/Caches/Lyricora`, with deterministic UUID mapping (`stableUUID`) to preserve SwiftUI identity while leaving existing SwiftUI views untouched.
+  - Delegated `LyricsService` fetching/LRC parsing, `LyricModels` sync/RTL/surrounding-lines logic, and `SpotifyObserver.interpolatedPosition` to `lyricora-core`; `SpotifyObserver` stays in Swift and pushes `PlaybackEvent`s into the core.
+  - Updated `AGENTS.md` to document `core/` and `LyricoraCoreBindings` in `Package.swift` for `master` while keeping `Tests/`, `bindings/`, `graphify-out/`, and test targets forbidden on `master`.
+- **Rejected Alternatives**:
+  - Global `cargo install uniffi-bindgen`: risks version skew across developer machines and CI.
+  - Renaming SwiftUI views' model `id` from `UUID` to `String`: would violate Phase 2's goal of keeping all macOS UI files untouched.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 1: `lyricora-core` implementation choices
 - **Context**: Scaffolding the shared Rust core library (`core/`) with UniFFI 0.33, `reqwest` 0.13 (`rustls`), `tokio` 1.55, `serde`, `thiserror`, and `regex`.
 - **Decision**:

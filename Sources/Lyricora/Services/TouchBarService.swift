@@ -14,14 +14,19 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
     
     public var mode: TouchBarLyricsMode {
         didSet {
+            guard oldValue != mode else { return }
             UserDefaults.standard.set(mode.rawValue, forKey: modeKey)
+            dismissModalTouchBar()
+            setControlStripPresence(false)
             removeSystemTrayItem()
+            currentTouchBar = nil
             updateTouchBarPresence()
         }
     }
     
     private var systemTrayItem: NSCustomTouchBarItem?
     private var currentTouchBar: NSTouchBar?
+    private var presentedModalTouchBar: NSTouchBar?
     private var isModalPresented: Bool = false
     
     // Function signatures for private AppKit and DFRFoundation APIs
@@ -103,7 +108,6 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
         let touchBar = NSTouchBar()
         touchBar.delegate = self
         touchBar.defaultItemIdentifiers = [mainItemIdentifier]
-        self.currentTouchBar = touchBar
         return touchBar
     }
     
@@ -144,7 +148,7 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
     }
     
     private func presentModalTouchBar() {
-        guard !isModalPresented else { return }
+        guard !isModalPresented, presentedModalTouchBar == nil else { return }
         guard let touchBar = makeTouchBar() else { return }
         
         let sel = NSSelectorFromString("presentSystemModalTouchBar:placement:systemTrayItemIdentifier:")
@@ -153,23 +157,28 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
             let fn = unsafeBitCast(imp, to: PresentSystemModalFunc.self)
             // placement: 1 disables the Control Strip entirely, dedicating 100% of the Touch Bar to lyrics
             fn(NSTouchBar.self, sel, touchBar, 1, systemItemIdentifier)
+            self.presentedModalTouchBar = touchBar
             self.isModalPresented = true
         }
     }
     
     private func dismissModalTouchBar() {
-        guard isModalPresented, let touchBar = currentTouchBar else { return }
+        guard let touchBar = presentedModalTouchBar else {
+            self.isModalPresented = false
+            return
+        }
         
-        let minSel = NSSelectorFromString("minimizeSystemModalTouchBar:")
         let disSel = NSSelectorFromString("dismissSystemModalTouchBar:")
+        let minSel = NSSelectorFromString("minimizeSystemModalTouchBar:")
         
-        if let mm = class_getClassMethod(NSTouchBar.self, minSel) {
-            let fn = unsafeBitCast(method_getImplementation(mm), to: DismissSystemModalFunc.self)
-            fn(NSTouchBar.self, minSel, touchBar)
-        } else if let dm = class_getClassMethod(NSTouchBar.self, disSel) {
+        if let dm = class_getClassMethod(NSTouchBar.self, disSel) {
             let fn = unsafeBitCast(method_getImplementation(dm), to: DismissSystemModalFunc.self)
             fn(NSTouchBar.self, disSel, touchBar)
+        } else if let mm = class_getClassMethod(NSTouchBar.self, minSel) {
+            let fn = unsafeBitCast(method_getImplementation(mm), to: DismissSystemModalFunc.self)
+            fn(NSTouchBar.self, minSel, touchBar)
         }
+        self.presentedModalTouchBar = nil
         self.isModalPresented = false
     }
     
@@ -208,8 +217,11 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
     public func updateTouchBarPresence() {
         guard mode != .off else {
             dismissModalTouchBar()
-            removeSystemTrayItem()
             setControlStripPresence(false)
+            removeSystemTrayItem()
+            setCloseBoxVisible(true)
+            currentTouchBar = nil
+            NSApp.touchBar = nil
             WindowManager.shared.window?.touchBar = nil
             return
         }
@@ -231,9 +243,11 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
             setControlStripPresence(true)
         }
         
-        // Update the active window's touchbar
+        // Update the active window's touchbar separately so presentedModalTouchBar stays intact
         if let window = WindowManager.shared.window {
-            window.touchBar = makeTouchBar()
+            let windowBar = makeTouchBar()
+            currentTouchBar = windowBar
+            window.touchBar = windowBar
         }
     }
 }

@@ -4,9 +4,6 @@ public struct ContentView: View {
     @State private var observer = SpotifyObserver.shared
     @State private var lyricsService = LyricsService.shared
     @State private var windowManager = WindowManager.shared
-    #if os(macOS)
-    @State private var touchBarService = TouchBarService.shared
-    #endif
     
     var onModeChange: ((ViewMode) -> Void)?
     var onClose: (() -> Void)?
@@ -75,17 +72,6 @@ public struct ContentView: View {
                 lyricsService.loadLyrics(for: track)
             }
         }
-        #if os(macOS)
-        .touchBar {
-            if touchBarService.mode != .off {
-                TouchBarLyricsView(
-                    observer: observer,
-                    lyricsService: lyricsService,
-                    mode: touchBarService.mode
-                )
-            }
-        }
-        #endif
     }
     
     // MARK: - Mode 2: Full Lyrics Overlay View
