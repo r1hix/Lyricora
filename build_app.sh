@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -e
 
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "❌ Error: 'cargo' (Rust toolchain) is required to build Lyricora." >&2
+    echo "   Install Rust via rustup: https://rustup.rs" >&2
+    exit 1
+fi
+
+echo "🦀 Building Rust core xcframework and Swift bindings..."
+./core/build_xcframework.sh
+
 echo "🔨 Building Lyricora in Universal Release mode (arm64 + x86_64)..."
 swift build -c release --arch arm64 --arch x86_64
 

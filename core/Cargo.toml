@@ -9,6 +9,15 @@ description = "Shared cross-platform Rust core for Lyricora (models, LRC parser,
 name = "lyricora_core"
 crate-type = ["lib", "staticlib", "cdylib"]
 
+[features]
+default = []
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
 [dependencies]
 uniffi = "0.33"
 serde = { version = "1.0", features = ["derive"] }
