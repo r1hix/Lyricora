@@ -42,6 +42,7 @@ pub struct DesktopSettings {
     pub always_on_top: bool,
     pub use_native_blur: bool,
     pub view_mode: ViewMode,
+    pub prevent_sleep: bool,
 }
 
 impl Default for DesktopSettings {
@@ -50,6 +51,7 @@ impl Default for DesktopSettings {
             always_on_top: true,
             use_native_blur: false,
             view_mode: ViewMode::MiniHud,
+            prevent_sleep: false,
         }
     }
 }
@@ -170,6 +172,7 @@ mod tests {
             always_on_top: false,
             use_native_blur: true,
             view_mode: ViewMode::AmbientCanvas,
+            prevent_sleep: true,
         };
         custom.save_to(&path).unwrap();
         assert_eq!(DesktopSettings::load_from(&path), custom);

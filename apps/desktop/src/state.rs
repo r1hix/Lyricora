@@ -67,6 +67,7 @@ pub struct DesktopAppState {
     pub view_mode: ViewMode,
     pub always_on_top: bool,
     pub use_native_blur: bool,
+    pub prevent_sleep: bool,
     pub click_through: bool,
     pub demo_mode: bool,
     last_scrolled_line: Option<u32>,
@@ -77,6 +78,7 @@ impl DesktopAppState {
         view_mode: ViewMode,
         always_on_top: bool,
         use_native_blur: bool,
+        prevent_sleep: bool,
         demo_mode: bool,
     ) -> Self {
         Self {
@@ -86,6 +88,7 @@ impl DesktopAppState {
             view_mode,
             always_on_top,
             use_native_blur,
+            prevent_sleep,
             click_through: false,
             demo_mode,
             last_scrolled_line: None,
@@ -527,7 +530,7 @@ mod tests {
         assert_eq!(payload.lines.len(), 9);
 
         let core_state = CorePlaybackState::new();
-        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, true);
+        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, false, true);
 
         let new_track = app.apply_playback_event(
             &PlaybackEvent::TrackChanged {
@@ -576,7 +579,7 @@ mod tests {
     fn full_overlay_classifies_past_active_future_and_deduplicates_scroll() {
         let (track, payload) = demo_track_and_lyrics();
         let core_state = CorePlaybackState::new();
-        let mut app = DesktopAppState::new(ViewMode::FullOverlay, true, false, true);
+        let mut app = DesktopAppState::new(ViewMode::FullOverlay, true, false, false, true);
 
         app.apply_playback_event(
             &PlaybackEvent::TrackChanged {
@@ -614,7 +617,7 @@ mod tests {
     #[test]
     fn stale_lyrics_result_is_ignored_after_track_switch() {
         let core_state = CorePlaybackState::new();
-        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, false);
+        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, false, false);
 
         let t1 = Track {
             id: "t1".into(),
@@ -663,7 +666,7 @@ mod tests {
     fn ambient_stage_computes_karaoke_word_progress_and_surrounding_lines() {
         let (track, payload) = demo_track_and_lyrics();
         let core_state = CorePlaybackState::new();
-        let mut app = DesktopAppState::new(ViewMode::AmbientCanvas, true, false, true);
+        let mut app = DesktopAppState::new(ViewMode::AmbientCanvas, true, false, false, true);
 
         // Line 3 starts at 13.50: "<13.50>Dancing <14.30>through <15.10>the <15.70>midnight <16.70>neon <17.50>lights"
         app.apply_playback_event(
@@ -698,7 +701,7 @@ mod tests {
     #[test]
     fn clearing_track_resets_lyrics_to_idle() {
         let core_state = CorePlaybackState::new();
-        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, false);
+        let mut app = DesktopAppState::new(ViewMode::MiniHud, true, false, false, false);
         let (track, payload) = demo_track_and_lyrics();
 
         app.apply_playback_event(
