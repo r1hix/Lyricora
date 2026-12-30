@@ -36,6 +36,13 @@ jobs:
           workspaces: platform-media
           shared-key: platform-media
 
+      - name: Cache desktop shell crates
+        if: hashFiles('apps/desktop/Cargo.toml') != ''
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+          shared-key: desktop-shell
+
       - name: Test lyricora-core
         run: cargo test --manifest-path core/Cargo.toml
 
@@ -53,6 +60,23 @@ jobs:
         run: |
           if cargo tree --manifest-path platform-media/Cargo.toml | grep -qE '(^| )(zbus|windows) v'; then
             echo "::error::Non-macOS backend crate (zbus or windows) leaked into macOS dependency tree!"
+            exit 1
+          fi
+
+      - name: Check desktop shell (all targets)
+        if: hashFiles('apps/desktop/Cargo.toml') != ''
+        run: cargo check --all-targets --manifest-path apps/desktop/Cargo.toml
+
+      - name: Test desktop shell
+        if: hashFiles('apps/desktop/Cargo.toml') != ''
+        run: cargo test --manifest-path apps/desktop/Cargo.toml
+
+      - name: Verify zero Chromium/webview dependencies in desktop shell
+        if: hashFiles('apps/desktop/Cargo.toml') != ''
+        shell: bash
+        run: |
+          if cargo tree --manifest-path apps/desktop/Cargo.toml | grep -qiE 'webview|chromium|cef|webkit|wry|tauri'; then
+            echo "::error::Forbidden Chromium/webview dependency found in apps/desktop!"
             exit 1
           fi
 
