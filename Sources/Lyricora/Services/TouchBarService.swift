@@ -221,7 +221,7 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
             removeSystemTrayItem()
             setCloseBoxVisible(true)
             currentTouchBar = nil
-            NSApp.touchBar = nil
+            NSApp?.touchBar = nil
             WindowManager.shared.window?.touchBar = nil
             return
         }
@@ -229,7 +229,7 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
         // Ensure system tray item is registered so macOS has the anchor identifier
         ensureSystemTrayItemRegistered()
         
-        let isFocused = NSApp.isActive
+        let isFocused = NSApp?.isActive ?? false
         
         if isFocused {
             // Disable the Control Strip on the touchbar entirely when the app is focused in
