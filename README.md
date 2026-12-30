@@ -9,6 +9,7 @@
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B%20Sonoma%20%2F%20Sequoia-black?style=flat-square&logo=apple)](https://apple.com)
 [![Swift 5.10+](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift)](https://swift.org)
+[![Rust](https://img.shields.io/badge/Rust-lyricora--core%20(UniFFI)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org)
 [![Spotify](https://img.shields.io/badge/Spotify-Native%20Sync-1DB954?style=flat-square&logo=spotify)](https://spotify.com)
 [![GitHub](https://img.shields.io/badge/GitHub-Lyricora-blue?style=flat-square&logo=github)](https://github.com/r1hix/Lyricora.git)
 
@@ -22,7 +23,7 @@
 
 ## 🌟 Highlights
 
-**Lyricora** is an ultra-fluid, native macOS application built with SwiftUI, AppKit, and CoreGraphics. It transforms your Spotify listening experience with real-time synchronized karaoke lyrics, interactive dynamic backdrops, Touch Bar support, and seamless overlay modes.
+**Lyricora** is an ultra-fluid, native macOS application built with SwiftUI, AppKit, CoreGraphics, and a shared Rust core (`lyricora-core` via UniFFI). It transforms your Spotify listening experience with real-time synchronized karaoke lyrics, interactive dynamic backdrops, Touch Bar support, and seamless overlay modes.
 
 - **Zero-Polling Event Engine**: Powered entirely by macOS `DistributedNotificationCenter` (`com.spotify.client.PlaybackStateChanged`). Zero background timers, zero shell loops.
 - **Monotonic Clock Interpolation**: Sub-millisecond drift correction using monotonic media time (`CACurrentMediaTime()`). When playback pauses, Lyricora drops to **0% CPU usage**.
@@ -90,7 +91,11 @@ Real-time synchronized karaoke lyrics streaming directly across your MacBook Pro
 
 ### Prerequisites
 - macOS 14.0 (Sonoma) or newer (Apple Silicon & Intel supported)
-- Swift 5.10+ / Xcode 15+ Command Line Tools
+- Swift 5.10+ / Xcode 15+ (full Xcode required for `xcodebuild -create-xcframework`)
+- Rust toolchain (`rustup` / `cargo`) with Apple targets installed:
+  ```bash
+  rustup target add aarch64-apple-darwin x86_64-apple-darwin
+  ```
 - Spotify Desktop app
 
 ### 1. Download & Launch
@@ -106,10 +111,14 @@ Real-time synchronized karaoke lyrics streaming directly across your MacBook Pro
 git clone https://github.com/r1hix/Lyricora.git
 cd Lyricora
 
-# Run unit test suite
+# Build Universal Rust xcframework + UniFFI Swift bindings (into gitignored bindings/)
+./core/build_xcframework.sh
+
+# Run Rust core unit tests & Swift unit tests (Tests/ exists on dev branch)
+cargo test --manifest-path core/Cargo.toml
 swift test
 
-# Build Universal .app bundle (Apple Silicon + Intel)
+# Build Universal .app bundle (regenerates bindings/, Apple Silicon + Intel)
 ./build_app.sh
 
 # Launch
@@ -122,8 +131,21 @@ open build/Lyricora.app
 
 ```
 Lyricora/
-├── Package.swift                    # SwiftPM manifest targeting macOS 14+
-├── build_app.sh                     # Automated universal .app bundler script
+├── Package.swift                    # SwiftPM manifest (lyricora_coreFFI, LyricoraCoreBindings, Lyricora)
+├── build_app.sh                     # Automated universal .app bundler (requires cargo)
+├── core/                            # Shared Rust core (lyricora-core, UniFFI)
+│   ├── Cargo.toml
+│   ├── build_xcframework.sh         # Builds universal xcframework + Swift bindings into bindings/
+│   └── src/
+│       ├── lib.rs                   # UniFFI facade & private Tokio runtime
+│       ├── bin/uniffi-bindgen.rs    # Pinned UniFFI CLI wrapper (optional `bindgen` feature)
+│       ├── models.rs                # Track, LyricLine, LyricWord, LyricsPayload, PlaybackSnapshot
+│       ├── sync.rs                  # Clock-free active line/word engine & RTL detection
+│       ├── lrc.rs                   # Standard & enhanced word-level LRC parser
+│       ├── cache.rs                 # In-memory + atomic JSON disk cache with TTLs
+│       ├── lyrics.rs                # LRCLIB client (retry, backoff, dedup, cancellation)
+│       ├── artwork.rs               # iTunes Search artwork fallback lookup
+│       └── platform.rs              # PlaybackObserver trait & CorePlaybackState
 ├── Resources/
 │   ├── AppIcon.icns                 # High-resolution macOS application icon bundle
 │   └── AppIcon.png                  # Documentation icon preview
@@ -134,11 +156,14 @@ Lyricora/
 │       │   ├── LyricoraApp.swift    # MenuBarExtra & NSApplication lifecycle
 │       │   └── WindowManager.swift  # Floating NSWindow controller & animated resizing
 │       ├── Models/
-│       │   ├── PlaybackState.swift  # Track, PlaybackStatus, ViewMode, TouchBarMode
-│       │   └── LyricModels.swift    # LyricWord, LyricLine, LyricsPayload
+│       │   ├── PlaybackState.swift  # Foundation-only Track & PlaybackStatus
+│       │   ├── UIModes.swift        # ViewMode & macOS-gated TouchBarLyricsMode
+│       │   └── LyricModels.swift    # LyricWord, LyricLine, LyricsPayload (delegates to core)
 │       ├── Services/
-│       │   ├── SpotifyObserver.swift# Distributed notification listener & interpolated clock
-│       │   ├── LyricsService.swift  # LRCLIB API fetcher & enhanced LRC parser
+│       │   ├── ServiceProtocols.swift # PlaybackSource & LyricsProviding protocols
+│       │   ├── CoreBridge.swift     # Lazy UniFFI bridge & cache directory wiring
+│       │   ├── SpotifyObserver.swift# Distributed notification listener & core event bridge
+│       │   ├── LyricsService.swift  # Observable wrapper delegating to lyricora-core
 │       │   ├── TouchBarService.swift# Touch Bar integration & DFR system tray
 │       │   └── SleepPreventerService.swift # IOKit power management assertions
 │       ├── Rendering/
@@ -151,9 +176,9 @@ Lyricora/
 │           ├── TouchBarLyricsView.swift  # Touch Bar rendering views
 │           ├── WindowDragHandle.swift    # Custom interactive drag views
 │           └── ContentView.swift    # Master window host with mode switching
-└── Tests/
+└── Tests/                           # (dev branch only)
     └── LyricoraTests/
-        └── LyricoraTests.swift     # Parsing, interpolation, & LRCLIB integration tests
+        └── LyricoraTests.swift      # Parsing, interpolation, RTL, & protocol tests
 ```
 
 ---
