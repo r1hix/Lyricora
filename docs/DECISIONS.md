@@ -6,6 +6,23 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Phase 1: `lyricora-core` implementation choices
+- **Context**: Scaffolding the shared Rust core library (`core/`) with UniFFI 0.33, `reqwest` 0.13 (`rustls`), `tokio` 1.55, `serde`, `thiserror`, and `regex`.
+- **Decision**:
+  - Split `lrc.rs` and `cache.rs` into focused sibling modules alongside `models.rs`, `sync.rs`, `lyrics.rs`, `artwork.rs`, and `platform.rs` for readability and targeted coverage measurement.
+  - Persistent disk cache TTL checks take host-supplied `now_unix_secs: u64` (separate from monotonic `now_ns: u64` used by `sync.rs`) because monotonic timestamps reset across reboots while the core never reads a clock.
+  - Cache filenames use a deterministic 128-bit FNV-1a hex hash (zero extra crypto dependencies); atomic writes use a `.json.tmp` rename.
+  - `LyricLine` and `LyricWord` use deterministic string IDs (`l-{i}-{start_ms}`, `w-{line}-{word}-{start_ms}`) instead of adding a `uuid` dependency.
+  - `LyricoraCore` exposes `fetch_*_async` without `#[uniffi::export(async_runtime = "tokio")]`: it spawns work onto the core's private `tokio::runtime::Runtime` and awaits a `oneshot::Receiver`, guaranteeing the host never needs to supply a Tokio runtime.
+  - `clean_display_lyric` collapses repeated whitespace after stripping `<MM:SS.xx>` word tags so enhanced LRC lines render cleanly.
+  - Enhanced LRC parser also supports multi-timestamp chorus lines (`[00:10.00][00:30.00] text`) while keeping mid-line brackets intact.
+  - Confirmed `graphify extract . --code-only` indexes `core/src/*.rs` (361 → 560 nodes, 741 → 1215 edges, 25 → 28 communities).
+  - Measured line coverage using `RUSTFLAGS="-C instrument-coverage"` + `xcrun llvm-cov` (same LLVM backend as `cargo-llvm-cov`, which is not installed locally): `sync.rs` 96.65%, `lrc.rs` 99.17%, total 93.28%.
+- **Rejected Alternatives**:
+  - Adding `uuid` or `sha2` crates for local IDs and cache filenames: unnecessary dependencies when deterministic formats suffice.
+  - Caching transient network/5xx errors as negative results: would block lyrics loading for an hour after a brief offline blip.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 0: macOS decoupling layout and protocols
 - **Context**: Preparing `Sources/Lyricora/` for `lyricora-core` without changing macOS behavior.
 - **Decision**:
@@ -56,7 +73,5 @@ Record architectural **decisions** and **defers** made by agents during developm
 - **Why**: Toolkit/compositor support is uncertain; fallback (pre-blurred artwork) specified.
 - **Revisit**: Phase 4 feasibility spike results.
 
-### 2026-12-30 — Graphify indexing for Rust
-- **Deferred**: Confirming `graphify extract --code-only` covers `core/` Rust sources.
-- **Why**: Unverified; no Rust code exists yet.
-- **Revisit**: End of Phase 1.
+### 2026-12-30 — Graphify indexing for Rust *(Resolved in Phase 1)*
+- **Status**: Resolved — `graphify extract . --code-only` indexes `core/src/*.rs` natively via AST extraction (28 communities, 560 nodes, 1215 edges).
