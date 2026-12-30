@@ -2,11 +2,15 @@ use std::sync::{mpsc, Arc, Mutex};
 
 use lyricora_core::models::PlaybackStatus;
 use lyricora_core::platform::PlaybackObserver;
+use windows::core::Ref;
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
+    CurrentSessionChangedEventArgs,
     GlobalSystemMediaTransportControlsSession as SmtcSession,
     GlobalSystemMediaTransportControlsSessionManager as SmtcManager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as WinPlaybackStatus,
+    MediaPropertiesChangedEventArgs, PlaybackInfoChangedEventArgs, SessionsChangedEventArgs,
+    TimelinePropertiesChangedEventArgs,
 };
 
 use crate::adapter::{MediaEventEmitter, MonotonicClock, NormalizedMediaState, SystemMonotonicClock};
@@ -57,7 +61,7 @@ impl SmtcSpotifyObserver {
         shutdown: mpsc::Receiver<()>,
     ) -> Result<(), MediaError> {
         let manager = SmtcManager::RequestAsync()
-            .and_then(|op| op.get())
+            .and_then(|op| op.join())
             .map_err(|e| MediaError::Connection {
                 message: e.to_string(),
             })?;
@@ -75,16 +79,20 @@ impl SmtcSpotifyObserver {
         let emitter_for_current = emitter.clone();
         let clock_for_current = clock.clone();
         let current_token = manager
-            .CurrentSessionChanged(&TypedEventHandler::new(move |_sender, _args| {
-                sync_active_session(
-                    &manager_for_current,
-                    filter,
-                    &attached_for_current,
-                    &emitter_for_current,
-                    &clock_for_current,
-                );
-                Ok(())
-            }))
+            .CurrentSessionChanged(
+                &TypedEventHandler::<SmtcManager, CurrentSessionChangedEventArgs>::new(
+                    move |_sender, _args| {
+                        sync_active_session(
+                            &manager_for_current,
+                            filter,
+                            &attached_for_current,
+                            &emitter_for_current,
+                            &clock_for_current,
+                        );
+                        Ok(())
+                    },
+                ),
+            )
             .map_err(|e| MediaError::Protocol {
                 message: e.to_string(),
             })?;
@@ -94,16 +102,20 @@ impl SmtcSpotifyObserver {
         let emitter_for_sessions = emitter.clone();
         let clock_for_sessions = clock.clone();
         let sessions_token = manager
-            .SessionsChanged(&TypedEventHandler::new(move |_sender, _args| {
-                sync_active_session(
-                    &manager_for_sessions,
-                    filter,
-                    &attached_for_sessions,
-                    &emitter_for_sessions,
-                    &clock_for_sessions,
-                );
-                Ok(())
-            }))
+            .SessionsChanged(
+                &TypedEventHandler::<SmtcManager, SessionsChangedEventArgs>::new(
+                    move |_sender, _args| {
+                        sync_active_session(
+                            &manager_for_sessions,
+                            filter,
+                            &attached_for_sessions,
+                            &emitter_for_sessions,
+                            &clock_for_sessions,
+                        );
+                        Ok(())
+                    },
+                ),
+            )
             .map_err(|e| MediaError::Protocol {
                 message: e.to_string(),
             })?;
@@ -126,7 +138,7 @@ fn find_spotify_session(manager: &SmtcManager, filter: PlayerFilter) -> Option<(
     let mut app_ids = Vec::new();
     for session in sessions {
         if let Ok(app_id) = session.SourceAppUserModelId() {
-            app_ids.push(app_id.to_string());
+            app_ids.push(app_id.to_string_lossy());
             collected.push(session);
         }
     }
@@ -179,31 +191,42 @@ fn attach_session_handlers<O: PlaybackObserver + 'static>(
 ) -> windows::core::Result<AttachedSession> {
     let em_media = emitter.clone();
     let clk_media = clock.clone();
-    let media_token = session.MediaPropertiesChanged(&TypedEventHandler::new(move |sender, _args| {
-        if let Some(s) = sender.as_ref() {
-            emit_session_snapshot(s, &em_media, &clk_media);
-        }
-        Ok(())
-    }))?;
+    let media_token = session.MediaPropertiesChanged(
+        &TypedEventHandler::<SmtcSession, MediaPropertiesChangedEventArgs>::new(
+            move |sender: Ref<'_, SmtcSession>, _args| {
+                if let Some(s) = sender.as_ref() {
+                    emit_session_snapshot(s, &em_media, &clk_media);
+                }
+                Ok(())
+            },
+        ),
+    )?;
 
     let em_play = emitter.clone();
     let clk_play = clock.clone();
-    let playback_token = session.PlaybackInfoChanged(&TypedEventHandler::new(move |sender, _args| {
-        if let Some(s) = sender.as_ref() {
-            emit_session_snapshot(s, &em_play, &clk_play);
-        }
-        Ok(())
-    }))?;
+    let playback_token = session.PlaybackInfoChanged(
+        &TypedEventHandler::<SmtcSession, PlaybackInfoChangedEventArgs>::new(
+            move |sender: Ref<'_, SmtcSession>, _args| {
+                if let Some(s) = sender.as_ref() {
+                    emit_session_snapshot(s, &em_play, &clk_play);
+                }
+                Ok(())
+            },
+        ),
+    )?;
 
     let em_time = emitter.clone();
     let clk_time = clock.clone();
-    let timeline_token =
-        session.TimelinePropertiesChanged(&TypedEventHandler::new(move |sender, _args| {
-            if let Some(s) = sender.as_ref() {
-                emit_session_snapshot(s, &em_time, &clk_time);
-            }
-            Ok(())
-        }))?;
+    let timeline_token = session.TimelinePropertiesChanged(
+        &TypedEventHandler::<SmtcSession, TimelinePropertiesChangedEventArgs>::new(
+            move |sender: Ref<'_, SmtcSession>, _args| {
+                if let Some(s) = sender.as_ref() {
+                    emit_session_snapshot(s, &em_time, &clk_time);
+                }
+                Ok(())
+            },
+        ),
+    )?;
 
     Ok(AttachedSession {
         session,
@@ -221,9 +244,9 @@ fn emit_session_snapshot<O: PlaybackObserver>(
 ) {
     let timeline = session.GetTimelineProperties().ok().and_then(|t| {
         Some(SmtcTimelineProperties {
-            start_time_100ns: t.StartTime().ok()?.Duration,
-            end_time_100ns: t.EndTime().ok()?.Duration,
-            position_100ns: t.Position().ok()?.Duration,
+            start_time_100ns: t.StartTime().ok()?.duration,
+            end_time_100ns: t.EndTime().ok()?.duration,
+            position_100ns: t.Position().ok()?.duration,
         })
     });
 
@@ -235,13 +258,13 @@ fn emit_session_snapshot<O: PlaybackObserver>(
 
     let track = session
         .TryGetMediaPropertiesAsync()
-        .and_then(|op| op.get())
+        .and_then(|op| op.join())
         .ok()
         .and_then(|p| {
             let props = SmtcMediaProperties {
-                title: p.Title().unwrap_or_default().to_string(),
-                artist: p.Artist().unwrap_or_default().to_string(),
-                album_title: p.AlbumTitle().unwrap_or_default().to_string(),
+                title: p.Title().unwrap_or_default().to_string_lossy(),
+                artist: p.Artist().unwrap_or_default().to_string_lossy(),
+                album_title: p.AlbumTitle().unwrap_or_default().to_string_lossy(),
             };
             smtc_properties_to_track(&props, timeline.as_ref())
         });
