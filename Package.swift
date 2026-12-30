@@ -14,9 +14,23 @@ let package = Package(
     ],
     dependencies: [],
     targets: [
+        .binaryTarget(
+            name: "lyricora_coreFFI",
+            path: "bindings/LyricoraCoreFFI.xcframework"
+        ),
+        .target(
+            name: "LyricoraCoreBindings",
+            dependencies: ["lyricora_coreFFI"],
+            path: "bindings/swift",
+            linkerSettings: [
+                .linkedFramework("Security"),
+                .linkedFramework("CoreFoundation"),
+                .linkedFramework("SystemConfiguration")
+            ]
+        ),
         .executableTarget(
             name: "Lyricora",
-            dependencies: [],
+            dependencies: ["LyricoraCoreBindings"],
             path: "Sources/Lyricora"
         )
     ]

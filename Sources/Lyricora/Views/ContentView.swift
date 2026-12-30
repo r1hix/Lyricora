@@ -4,7 +4,6 @@ public struct ContentView: View {
     @State private var observer = SpotifyObserver.shared
     @State private var lyricsService = LyricsService.shared
     @State private var windowManager = WindowManager.shared
-    @State private var touchBarService = TouchBarService.shared
     
     var onModeChange: ((ViewMode) -> Void)?
     var onClose: (() -> Void)?
@@ -71,15 +70,6 @@ public struct ContentView: View {
         .onAppear {
             if let track = observer.currentTrack {
                 lyricsService.loadLyrics(for: track)
-            }
-        }
-        .touchBar {
-            if touchBarService.mode != .off {
-                TouchBarLyricsView(
-                    observer: observer,
-                    lyricsService: lyricsService,
-                    mode: touchBarService.mode
-                )
             }
         }
     }

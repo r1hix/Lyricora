@@ -34,6 +34,10 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
+# Rust Core & Generated Bindings
+core/target/
+bindings/
+
 # Developer Tools, Tests & Architecture (Kept on dev branch)
 Tests/
 graphify-out/

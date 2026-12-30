@@ -3,10 +3,11 @@ import Combine
 import AppKit
 import QuartzCore
 import Observation
+import LyricoraCoreBindings
 
 @Observable
 @MainActor
-public final class SpotifyObserver {
+public final class SpotifyObserver: PlaybackSource {
     public static let shared = SpotifyObserver()
     
     // MARK: - Published State
@@ -33,19 +34,21 @@ public final class SpotifyObserver {
         checkInitialSpotifyState()
     }
     
-    // MARK: - High-Precision Time Interpolation (Zero Polling)
+    // MARK: - High-Precision Time Interpolation (delegated to lyricora-core)
     /// Calculates the current interpolated playback position based on monotonic media time.
     /// Returns the exact anchor position if paused, avoiding clock drift and zero battery consumption.
     public func interpolatedPosition(at mediaTime: TimeInterval = CACurrentMediaTime()) -> TimeInterval {
-        guard isPlaying else {
-            return anchorPosition
-        }
-        let elapsed = max(0, mediaTime - anchorMediaTime)
-        let estimated = anchorPosition + elapsed
-        if trackDuration > 0 {
-            return min(estimated, trackDuration)
-        }
-        return estimated
+        let snapshot = LyricoraCoreBindings.PlaybackSnapshot(
+            status: playbackStatus.toCore(),
+            track: currentTrack?.toCore(),
+            anchorPositionSecs: anchorPosition,
+            anchorTimeNs: CoreBridge.secondsToNanoseconds(anchorMediaTime),
+            trackDurationSecs: trackDuration
+        )
+        return LyricoraCoreBindings.interpolatedPosition(
+            snapshot: snapshot,
+            nowNs: CoreBridge.secondsToNanoseconds(mediaTime)
+        )
     }
     
     // MARK: - Notification Setup
@@ -83,6 +86,16 @@ public final class SpotifyObserver {
                 self.playbackStatus = .stopped
                 self.currentTrack = nil
                 self.artworkImage = nil
+                CoreBridge.shared.onPlaybackEvent(.trackChanged(
+                    track: nil,
+                    positionSecs: 0.0,
+                    nowNs: CoreBridge.secondsToNanoseconds(CACurrentMediaTime())
+                ))
+                CoreBridge.shared.onPlaybackEvent(.playbackStateChanged(
+                    status: .stopped,
+                    positionSecs: 0.0,
+                    nowNs: CoreBridge.secondsToNanoseconds(CACurrentMediaTime())
+                ))
             }
             .store(in: &cancellables)
     }
@@ -147,7 +160,21 @@ public final class SpotifyObserver {
             artworkURL: isDifferentTrack ? nil : self.currentTrack?.artworkURL
         )
         self.currentTrack = newTrack
-        
+
+        let nowNs = CoreBridge.secondsToNanoseconds(self.anchorMediaTime)
+        if isDifferentTrack {
+            CoreBridge.shared.onPlaybackEvent(.trackChanged(
+                track: newTrack.toCore(),
+                positionSecs: position,
+                nowNs: nowNs
+            ))
+        }
+        CoreBridge.shared.onPlaybackEvent(.playbackStateChanged(
+            status: self.playbackStatus.toCore(),
+            positionSecs: position,
+            nowNs: nowNs
+        ))
+
         if isDifferentTrack {
             self.lastArtworkFetchTrackId = nil
             self.artworkImage = nil // Reset old artwork so views re-render cleanly
@@ -220,6 +247,17 @@ public final class SpotifyObserver {
                     artworkURL: artworkURL
                 )
                 self.currentTrack = track
+                let nowNs = CoreBridge.secondsToNanoseconds(self.anchorMediaTime)
+                CoreBridge.shared.onPlaybackEvent(.trackChanged(
+                    track: track.toCore(),
+                    positionSecs: position,
+                    nowNs: nowNs
+                ))
+                CoreBridge.shared.onPlaybackEvent(.playbackStateChanged(
+                    status: self.playbackStatus.toCore(),
+                    positionSecs: position,
+                    nowNs: nowNs
+                ))
                 self.fetchArtworkForCurrentTrack(track: track)
             }
         }
@@ -330,6 +368,10 @@ public final class SpotifyObserver {
         let clamped = min(max(0, position), max(trackDuration, 0))
         self.anchorPosition = clamped
         self.anchorMediaTime = CACurrentMediaTime()
+        CoreBridge.shared.onPlaybackEvent(.positionUpdated(
+            positionSecs: clamped,
+            nowNs: CoreBridge.secondsToNanoseconds(self.anchorMediaTime)
+        ))
         executeAppleScriptAsync("tell application \"Spotify\" to set player position to \(clamped)")
     }
     

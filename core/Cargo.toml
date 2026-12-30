@@ -1,0 +1,32 @@
+[package]
+name = "lyricora-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Shared cross-platform Rust core for Lyricora (models, LRC parser, sync engine, LRCLIB client, caching, artwork lookup)"
+
+[lib]
+name = "lyricora_core"
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[features]
+default = []
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[dependencies]
+uniffi = "0.33"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "http2"] }
+tokio = { version = "1.55", features = ["rt-multi-thread", "sync", "time", "macros"] }
+thiserror = "2.0"
+regex = "1.13"
+
+[dev-dependencies]
+wiremock = "0.6"
+tokio = { version = "1.55", features = ["rt-multi-thread", "sync", "time", "macros", "test-util"] }
