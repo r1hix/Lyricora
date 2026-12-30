@@ -4,7 +4,7 @@ use lyricora_core::models::{
 };
 use lyricora_core::platform::{CorePlaybackState, PlaybackObserver};
 use lyricora_core::sync::{
-    active_line_index, interpolated_position, line_is_past, surrounding_lines,
+    active_line_index, interpolated_position, line_is_past, surrounding_lines, word_progress,
 };
 
 use crate::settings::ViewMode;
@@ -40,6 +40,22 @@ pub struct FullOverlayLine {
     pub text: String,
     pub start_time: f64,
     pub phase: LyricLinePhase,
+}
+
+/// One word inside the active karaoke line with core-computed fill progress `[0.0, 1.0]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KaraokeWordSpan {
+    pub text: String,
+    pub progress: f64,
+}
+
+/// Focused lyrics stage rendered inside the Ambient Canvas view.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AmbientStage {
+    pub past_line: Option<String>,
+    pub active_text: String,
+    pub karaoke_words: Vec<KaraokeWordSpan>,
+    pub next_lines: Vec<String>,
 }
 
 /// Pure, UI-toolkit-independent application state for the desktop shell.
@@ -353,6 +369,115 @@ impl DesktopAppState {
     pub fn is_playing(&self) -> bool {
         self.snapshot.status == PlaybackStatus::Playing
     }
+
+    /// Computes the Ambient Canvas stage (1 past line, active karaoke words, up to 2 next lines).
+    pub fn ambient_stage(&self) -> AmbientStage {
+        let LyricsLoadState::Loaded(payload) = &self.lyrics else {
+            let hud = self.mini_hud_lines();
+            return AmbientStage {
+                past_line: None,
+                active_text: hud.primary,
+                karaoke_words: Vec::new(),
+                next_lines: hud.secondary.into_iter().collect(),
+            };
+        };
+
+        if payload.is_instrumental {
+            return AmbientStage {
+                past_line: None,
+                active_text: "♪ Instrumental ♪".to_string(),
+                karaoke_words: Vec::new(),
+                next_lines: Vec::new(),
+            };
+        }
+
+        if payload.is_synced && !payload.lines.is_empty() {
+            if let Some(idx) = active_line_index(payload, self.current_position_secs) {
+                let surrounding = surrounding_lines(payload, Some(idx), 1, 2);
+                let past_line = surrounding.past.into_iter().last().map(|l| l.raw_text);
+                let next_lines = surrounding.next.into_iter().map(|l| l.raw_text).collect();
+
+                if let Some(line) = payload.lines.get(idx as usize) {
+                    let karaoke_words = line
+                        .words
+                        .iter()
+                        .map(|w| KaraokeWordSpan {
+                            text: w.text.clone(),
+                            progress: word_progress(w, self.current_position_secs),
+                        })
+                        .collect();
+                    let active_text = if line.raw_text.trim().is_empty() {
+                        "♪ … ♪".to_string()
+                    } else {
+                        line.raw_text.clone()
+                    };
+                    return AmbientStage {
+                        past_line,
+                        active_text,
+                        karaoke_words,
+                        next_lines,
+                    };
+                }
+            }
+
+            let next_lines = payload
+                .lines
+                .iter()
+                .filter(|l| !l.raw_text.trim().is_empty())
+                .take(2)
+                .map(|l| l.raw_text.clone())
+                .collect();
+            return AmbientStage {
+                past_line: None,
+                active_text: "♪ … ♪".to_string(),
+                karaoke_words: Vec::new(),
+                next_lines,
+            };
+        }
+
+        let plain_lines: Vec<String> = payload
+            .lines
+            .iter()
+            .filter(|l| !l.raw_text.trim().is_empty())
+            .take(3)
+            .map(|l| l.raw_text.clone())
+            .collect();
+        let active_text = plain_lines
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "No synced lyrics found".to_string());
+        let next_lines = plain_lines.into_iter().skip(1).collect();
+
+        AmbientStage {
+            past_line: None,
+            active_text,
+            karaoke_words: Vec::new(),
+            next_lines,
+        }
+    }
+
+    /// Deterministic 3-stop deep harmonic backdrop palette derived from the active track
+    /// (pre-blurred artwork/gradient fallback when native compositor blur is unavailable).
+    pub fn ambient_palette_rgb(&self) -> [(u8, u8, u8); 3] {
+        const PALETTES: [[(u8, u8, u8); 3]; 5] = [
+            [(0x2d, 0x16, 0x54), (0x14, 0x26, 0x45), (0x0b, 0x10, 0x1c)], // Midnight Violet
+            [(0x10, 0x35, 0x3c), (0x17, 0x22, 0x42), (0x0b, 0x11, 0x18)], // Deep Aurora Teal
+            [(0x45, 0x18, 0x2f), (0x24, 0x17, 0x3d), (0x0f, 0x0e, 0x18)], // Velvet Crimson
+            [(0x1a, 0x2e, 0x4a), (0x2b, 0x1d, 0x42), (0x0c, 0x12, 0x1e)], // Indigo Drift
+            [(0x3a, 0x23, 0x15), (0x25, 0x18, 0x34), (0x0e, 0x0f, 0x17)], // Warm Amber Dusk
+        ];
+
+        let key = self
+            .snapshot
+            .track
+            .as_ref()
+            .map(|t| t.cache_key())
+            .unwrap_or_default();
+        let hash = key
+            .bytes()
+            .fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64));
+        PALETTES[(hash as usize) % PALETTES.len()]
+    }
 }
 
 /// Sample track and enhanced LRC lyrics used by `--demo` mode to exercise `lyricora-core` end-to-end
@@ -532,6 +657,42 @@ mod tests {
 
         app.apply_lyrics_result("t2", Ok(LyricsPayload::instrumental()));
         assert_eq!(app.mini_hud_lines().primary, "♪ Instrumental ♪");
+    }
+
+    #[test]
+    fn ambient_stage_computes_karaoke_word_progress_and_surrounding_lines() {
+        let (track, payload) = demo_track_and_lyrics();
+        let core_state = CorePlaybackState::new();
+        let mut app = DesktopAppState::new(ViewMode::AmbientCanvas, true, false, true);
+
+        // Line 3 starts at 13.50: "<13.50>Dancing <14.30>through <15.10>the <15.70>midnight <16.70>neon <17.50>lights"
+        app.apply_playback_event(
+            &PlaybackEvent::TrackChanged {
+                track: Some(track.clone()),
+                position_secs: 14.70,
+                now_ns: 1_000_000_000,
+            },
+            &core_state,
+            1_000_000_000,
+        );
+        app.apply_lyrics_result(&track.id, Ok(payload));
+
+        let stage = app.ambient_stage();
+        assert_eq!(
+            stage.past_line.as_deref(),
+            Some("Floating above the quiet night")
+        );
+        assert_eq!(stage.active_text, "Dancing through the midnight neon lights");
+        assert_eq!(stage.next_lines.len(), 2);
+        assert_eq!(stage.karaoke_words.len(), 6);
+
+        // "Dancing" (13.50..14.30) is completed, "through" (14.30..15.10) is halfway, "the" hasn't started
+        assert!((stage.karaoke_words[0].progress - 1.0).abs() < 1e-6);
+        assert!((stage.karaoke_words[1].progress - 0.5).abs() < 1e-3);
+        assert_eq!(stage.karaoke_words[2].progress, 0.0);
+
+        // Palette selection is deterministic for the same track
+        assert_eq!(app.ambient_palette_rgb(), app.ambient_palette_rgb());
     }
 
     #[test]
