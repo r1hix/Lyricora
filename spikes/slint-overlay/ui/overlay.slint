@@ -1,0 +1,154 @@
+export component OverlaySpike inherits Window {
+    title: "Lyricora Spike (Slint)";
+    width: 480px;
+    height: 156px;
+    no-frame: true;
+    always-on-top: root.topmost;
+    background: transparent;
+
+    in-out property <bool> topmost: true;
+    in-out property <bool> native-blur: false;
+    in-out property <bool> click-through: false;
+    in-out property <string> status-text: "Drag top bar • Test transparent corners, topmost & 5s click-through";
+
+    callback start-drag();
+    callback toggle-topmost();
+    callback toggle-blur();
+    callback trigger-click-through();
+    callback quit-app();
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        border-width: 1px;
+        border-color: #ffffff30;
+        clip: true;
+        // Simulated pre-blurred ambient gradient fallback when native OS blur is unavailable
+        background: root.native-blur
+            ? #12151ea0
+            : @linear-gradient(135deg, #2d1b4ee0 0%, #13253ce6 55%, #0e131ff0 100%);
+
+        VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+
+            // Drag handle bar
+            drag-area := TouchArea {
+                height: 26px;
+                mouse-cursor: grab;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.start-drag();
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: space-between;
+
+                    Text {
+                        text: "⋮⋮ Lyricora Spike — Slint 1.19";
+                        color: #ffffffb8;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 12px;
+                        background: close-touch.has-hover ? #ff5f56cc : #ffffff18;
+                        Text {
+                            text: "×";
+                            color: #ffffff;
+                            font-size: 15px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        close-touch := TouchArea {
+                            clicked => { root.quit-app(); }
+                        }
+                    }
+                }
+            }
+
+            // Sample lyric line
+            Text {
+                text: "♪ Dancing through the midnight neon lights ♪";
+                color: #ffffff;
+                font-size: 18px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: root.click-through ? "CLICK-THROUGH ACTIVE (restoring in 5s…)" : root.status-text;
+                color: root.click-through ? #ffd166 : #c8d3e6;
+                font-size: 11px;
+                horizontal-alignment: center;
+            }
+
+            // Feature toggle controls
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: center;
+
+                Rectangle {
+                    height: 28px;
+                    min-width: 110px;
+                    border-radius: 14px;
+                    background: root.topmost ? #1db954cc : #ffffff22;
+                    Text {
+                        text: root.topmost ? "Top: ON" : "Top: OFF";
+                        color: #ffffff;
+                        font-size: 12px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => { root.toggle-topmost(); }
+                    }
+                }
+
+                Rectangle {
+                    height: 28px;
+                    min-width: 130px;
+                    border-radius: 14px;
+                    background: root.native-blur ? #4ea8decc : #ffffff22;
+                    Text {
+                        text: root.native-blur ? "Blur: Native" : "Blur: Fallback";
+                        color: #ffffff;
+                        font-size: 12px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => { root.toggle-blur(); }
+                    }
+                }
+
+                Rectangle {
+                    height: 28px;
+                    min-width: 130px;
+                    border-radius: 14px;
+                    background: root.click-through ? #ffd166cc : #ffffff22;
+                    Text {
+                        text: "Click-through 5s";
+                        color: root.click-through ? #111111 : #ffffff;
+                        font-size: 12px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => { root.trigger-click-through(); }
+                    }
+                }
+            }
+        }
+    }
+}

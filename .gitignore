@@ -34,9 +34,10 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
-# Rust Core, Platform Media & Generated Bindings
+# Rust Core, Platform Media, Spikes & Generated Bindings
 core/target/
 platform-media/target/
+spikes/*/target/
 bindings/
 
 # Graphify Dev Index: Ignore heavy local caches while tracking architecture reports

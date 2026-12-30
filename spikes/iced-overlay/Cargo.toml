@@ -1,0 +1,10 @@
+[package]
+name = "lyricora-spike-iced"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Phase 4 Step 0 feasibility spike: frameless transparent always-on-top overlay with iced"
+
+[dependencies]
+iced = { version = "0.14", features = ["tokio"] }
+tokio = { version = "1.55", features = ["time"] }
