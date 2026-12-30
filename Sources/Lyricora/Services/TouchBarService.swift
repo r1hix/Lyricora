@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import AppKit
 import Observation
@@ -236,3 +237,4 @@ public final class TouchBarService: NSObject, NSTouchBarDelegate {
         }
     }
 }
+#endif
