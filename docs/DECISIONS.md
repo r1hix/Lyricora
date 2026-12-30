@@ -6,6 +6,19 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Phase 4 Step 0: Selected `iced 0.14` over `slint 1.19` for Windows & Linux shell
+- **Context**: Completed the time-boxed Phase 4 Step 0 feasibility spike (`feat/desktop-shell-spike`, `9f29042`) comparing `iced 0.14.0` and `slint 1.19.1` on macOS (compile/dep audit) and Kali Linux (Xfce on X11) for frameless, transparent, always-on-top, draggable, click-through overlay behavior.
+- **Decision**:
+  - Chose **`iced 0.14`** (`apps/desktop/`, branch `feat/desktop-shell-iced`) as the single cross-platform Windows & Linux GPU-rendered desktop shell (zero Chromium/webview).
+  - Rationale:
+    - **License compatibility**: `iced 0.14.0` is **MIT** (matching Lyricora's MIT license cleanly for Phase 5 `cargo deny`), whereas `slint 1.19.1` is `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0` (requiring either GPLv3 or a Slint UI attribution badge).
+    - **Smaller footprint & build speed**: `iced` pulls 201 unique crates (16s cold check) vs `slint`'s 345 crates (68s cold check, which also required significantly more disk space on a constrained Kali VM).
+    - **First-class overlay API**: `iced 0.14` provides native `window::Settings { decorations, transparent, blur, level }`, `window::drag`, `window::set_level`, and `window::enable_mouse_passthrough` / `disable_mouse_passthrough` without unstable backend flags, whereas Slint required `unstable-winit-030` (`WinitWindowAccessor`).
+    - **VM/software fallback**: `iced` includes `tiny-skia` alongside `wgpu` out of the box.
+- **Rejected Alternatives**:
+  - `slint 1.19`: viable on Kali X11, but heavier dependency/build footprint, unstable winit accessor for overlay controls, and non-MIT licensing constraints.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 3 (Windows): SMTC observer (`windows` 0.101) with cross-platform mapping module
 - **Context**: Implementing the Windows SMTC playback backend in `platform-media/` while keeping macOS/Linux builds free of WinRT dependencies and keeping mapping logic testable on all platforms.
 - **Decision**:
@@ -132,6 +145,11 @@ Record architectural **decisions** and **defers** made by agents during developm
 ---
 
 ## Defers
+
+### 2026-12-30 — Phase 4 Step 0: Windows 11 & Wayland live overlay QA
+- **Deferred**: Hands-on interactive testing of `iced 0.14` overlay window behavior (frameless transparency, always-on-top, click-through, native blur) on Windows 11 and Ubuntu Wayland.
+- **Why**: Only macOS and a Kali Linux VM (Xfce on X11) were available during Step 0; both Windows and Linux targets are compile-verified in GitHub Actions CI.
+- **Revisit**: During Phase 4 Milestones B–C / before Phase 4 exit criteria sign-off when a Windows 11 / Wayland test host is available.
 
 ### 2026-12-30 — "Any media player" mode on Windows/Linux
 - **Deferred**: Observing non-Spotify players via SMTC/MPRIS.
