@@ -3,12 +3,49 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+/// Shell-owned desktop UI view modes (never cross FFI into `lyricora-core`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ViewMode {
+    #[default]
+    MiniHud,
+    FullOverlay,
+}
+
+impl ViewMode {
+    pub fn window_size(self) -> (f32, f32) {
+        match self {
+            Self::MiniHud => (480.0, 96.0),
+            Self::FullOverlay => (460.0, 640.0),
+        }
+    }
+
+    pub fn is_resizable(self) -> bool {
+        matches!(self, Self::FullOverlay)
+    }
+
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::MiniHud => Self::FullOverlay,
+            Self::FullOverlay => Self::MiniHud,
+        }
+    }
+
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Self::MiniHud => "Mini",
+            Self::FullOverlay => "Full",
+        }
+    }
+}
+
 /// Shell-owned user preferences persisted as JSON (per spec, `lyricora-core` holds no settings).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DesktopSettings {
     pub always_on_top: bool,
     pub use_native_blur: bool,
+    pub view_mode: ViewMode,
 }
 
 impl Default for DesktopSettings {
@@ -16,6 +53,7 @@ impl Default for DesktopSettings {
         Self {
             always_on_top: true,
             use_native_blur: false,
+            view_mode: ViewMode::MiniHud,
         }
     }
 }
@@ -135,6 +173,7 @@ mod tests {
         let custom = DesktopSettings {
             always_on_top: false,
             use_native_blur: true,
+            view_mode: ViewMode::FullOverlay,
         };
         custom.save_to(&path).unwrap();
         assert_eq!(DesktopSettings::load_from(&path), custom);

@@ -6,6 +6,7 @@ mod ui;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use iced::widget::operation::{self, RelativeOffset};
 use iced::window::{self, Level};
 use iced::{Color, Element, Size, Subscription, Task};
 use lyricora_core::models::{LyricsPayload, PlaybackEvent};
@@ -13,26 +14,35 @@ use lyricora_core::LyricoraCore;
 use lyricora_platform_media::{CorePlaybackState, MonotonicClock, SystemMonotonicClock};
 
 use crate::playback::playback_subscription;
-use crate::settings::{cache_dir, DesktopSettings};
+use crate::settings::{cache_dir, DesktopSettings, ViewMode};
 use crate::state::{demo_track_and_lyrics, DesktopAppState};
-use crate::ui::mini_hud::{MINI_HUD_HEIGHT, MINI_HUD_WIDTH};
+use crate::ui::full_overlay::lyrics_scroll_id;
 
 fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().collect();
     let demo_mode = args.iter().any(|a| a == "--demo");
     let blur_flag = args.iter().any(|a| a == "--blur");
+    let full_flag = args.iter().any(|a| a == "--full");
+    let mini_flag = args.iter().any(|a| a == "--mini");
 
     let mut persisted = DesktopSettings::load();
     if blur_flag {
         persisted.use_native_blur = true;
     }
+    if full_flag {
+        persisted.view_mode = ViewMode::FullOverlay;
+    } else if mini_flag {
+        persisted.view_mode = ViewMode::MiniHud;
+    }
 
+    let (init_w, init_h) = persisted.view_mode.window_size();
     let initial_level = if persisted.always_on_top {
         Level::AlwaysOnTop
     } else {
         Level::Normal
     };
     let initial_blur = persisted.use_native_blur;
+    let initial_resizable = persisted.view_mode.is_resizable();
 
     iced::application(
         move || LyricoraDesktop::new(persisted.clone(), demo_mode),
@@ -42,12 +52,12 @@ fn main() -> iced::Result {
     .title("Lyricora")
     .subscription(LyricoraDesktop::subscription)
     .window(window::Settings {
-        size: Size::new(MINI_HUD_WIDTH, MINI_HUD_HEIGHT),
+        size: Size::new(init_w, init_h),
         decorations: false,
         transparent: true,
         blur: initial_blur,
         level: initial_level,
-        resizable: false,
+        resizable: initial_resizable,
         ..window::Settings::default()
     })
     .style(|_state, _theme| iced::theme::Style {
@@ -74,6 +84,8 @@ pub enum Message {
     },
     Tick,
     StartDrag,
+    SetViewMode(ViewMode),
+    SeekDemo(f64),
     ToggleAlwaysOnTop,
     TriggerClickThrough,
     RestoreClickThrough,
@@ -92,6 +104,7 @@ impl LyricoraDesktop {
         };
 
         let state = DesktopAppState::new(
+            settings.view_mode,
             settings.always_on_top,
             settings.use_native_blur,
             demo_mode,
@@ -121,6 +134,17 @@ impl LyricoraDesktop {
         }
     }
 
+    fn maybe_scroll_task(&mut self, force: bool) -> Task<Message> {
+        if self.state.view_mode != ViewMode::FullOverlay {
+            return Task::none();
+        }
+        if let Some(y) = self.state.next_auto_scroll_offset(force) {
+            operation::snap_to(lyrics_scroll_id(), RelativeOffset { x: 0.0, y })
+        } else {
+            Task::none()
+        }
+    }
+
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Playback(event) => {
@@ -133,7 +157,7 @@ impl LyricoraDesktop {
                     if self.state.demo_mode {
                         let (_, payload) = demo_track_and_lyrics();
                         self.state.apply_lyrics_result(&track.id, Ok(payload));
-                        return Task::none();
+                        return self.maybe_scroll_task(true);
                     }
 
                     if let Some(core) = self.core.clone() {
@@ -156,18 +180,45 @@ impl LyricoraDesktop {
                         );
                     }
                 }
-                Task::none()
+                self.maybe_scroll_task(false)
             }
             Message::LyricsFetched { track_id, result } => {
                 self.state.apply_lyrics_result(&track_id, result);
-                Task::none()
+                self.maybe_scroll_task(true)
             }
             Message::Tick => {
                 self.state.tick(self.clock.now_ns());
-                Task::none()
+                self.maybe_scroll_task(false)
             }
             Message::StartDrag => window::oldest()
                 .then(|maybe_id| maybe_id.map(window::drag).unwrap_or_else(Task::none)),
+            Message::SetViewMode(mode) => {
+                self.state.view_mode = mode;
+                self.settings.view_mode = mode;
+                if let Err(err) = self.settings.save() {
+                    eprintln!("[lyricora-desktop] Failed to persist settings: {err}");
+                }
+                let (w, h) = mode.window_size();
+                let resizable = mode.is_resizable();
+                let resize_task = window::oldest().then(move |maybe_id| {
+                    if let Some(id) = maybe_id {
+                        Task::batch([
+                            window::set_resizable(id, resizable),
+                            window::resize(id, Size::new(w, h)),
+                        ])
+                    } else {
+                        Task::none()
+                    }
+                });
+                let scroll_task = self.maybe_scroll_task(true);
+                Task::batch([resize_task, scroll_task])
+            }
+            Message::SeekDemo(target_secs) => {
+                let now_ns = self.clock.now_ns();
+                self.state
+                    .seek_demo_to(target_secs, &self.playback_state, now_ns);
+                self.maybe_scroll_task(true)
+            }
             Message::ToggleAlwaysOnTop => {
                 self.state.always_on_top = !self.state.always_on_top;
                 self.settings.always_on_top = self.state.always_on_top;
@@ -216,6 +267,9 @@ impl LyricoraDesktop {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        ui::mini_hud::view(&self.state)
+        match self.state.view_mode {
+            ViewMode::MiniHud => ui::mini_hud::view(&self.state),
+            ViewMode::FullOverlay => ui::full_overlay::view(&self.state),
+        }
     }
 }
