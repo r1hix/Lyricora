@@ -21,16 +21,18 @@ This repository maintains a strict two-branch separation of concerns:
 - **Purpose**: Clean, lightweight release branch containing **only** files required to build and run the end-user application.
 - **Allowed Paths**:
   - `Sources/` — Core Swift application source code.
-  - `core/` — Rust `lyricora-core` library (once Phase 1 lands; required by `build_app.sh`).
+  - `core/` — Rust `lyricora-core` library and `core/build_xcframework.sh` (required by `build_app.sh` to generate gitignored `bindings/`).
   - `Resources/` — Application icon (`AppIcon.icns`) and bundle assets.
-  - `build_app.sh` — App bundle packaging script.
-  - `Package.swift` — Swift package manifest declaring **only** the `Lyricora` executable target.
-  - `.gitignore` — Release `.gitignore` that explicitly excludes developer-only artifacts:
+  - `build_app.sh` — App bundle packaging script (requires `cargo` and regenerates `bindings/`).
+  - `Package.swift` — Swift package manifest declaring the `lyricora_coreFFI` binary target, `LyricoraCoreBindings` bindings target, and `Lyricora` executable target (no test targets).
+  - `.gitignore` — Release `.gitignore` that explicitly excludes developer-only and generated artifacts:
     - Excludes `Tests/`
+    - Excludes `bindings/` and `core/target/`
     - Excludes `graphify-out/` and `.graphify*`
   - `README.md`, `LICENSE`, `AGENTS.md`
 - **Forbidden Paths on `master`**:
   - `Tests/` (Never committed to `master`)
+  - `bindings/` (Generated build output; never committed)
   - `graphify-out/` (Never committed to `master`)
   - Test targets in `Package.swift`
 
