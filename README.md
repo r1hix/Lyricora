@@ -114,8 +114,9 @@ cd Lyricora
 # Build Universal Rust xcframework + UniFFI Swift bindings (into gitignored bindings/)
 ./core/build_xcframework.sh
 
-# Run Rust core unit tests & Swift unit tests (Tests/ exists on dev branch)
+# Run Rust core, platform-media (dev branch only), & Swift unit tests (Tests/ exists on dev branch)
 cargo test --manifest-path core/Cargo.toml
+cargo test --manifest-path platform-media/Cargo.toml
 swift test
 
 # Build Universal .app bundle (regenerates bindings/, Apple Silicon + Intel)
@@ -146,6 +147,18 @@ Lyricora/
 │       ├── lyrics.rs                # LRCLIB client (retry, backoff, dedup, cancellation)
 │       ├── artwork.rs               # iTunes Search artwork fallback lookup
 │       └── platform.rs              # PlaybackObserver trait & CorePlaybackState
+├── platform-media/                  # Non-macOS media observers (dev branch only until Phase 5)
+│   ├── Cargo.toml
+│   └── src/
+│       ├── lib.rs                   # Crate re-exports & target backend helpers
+│       ├── error.rs                 # MediaError
+│       ├── filter.rs                # Spotify-only MPRIS / SMTC filters
+│       ├── adapter.rs               # MediaEventEmitter, MonotonicClock, MediaSessionAdapter
+│       ├── linux_mapping.rs         # Cross-platform MPRIS metadata/status normalization
+│       ├── linux.rs                 # Linux MPRIS D-Bus observer (`zbus`, cfg-gated)
+│       ├── windows_mapping.rs       # Cross-platform SMTC metadata/timeline normalization
+│       └── windows.rs               # Windows SMTC observer (`windows`, cfg-gated)
+├── .github/workflows/ci.yml         # Cross-platform Rust & macOS Swift CI (dev branch only)
 ├── Resources/
 │   ├── AppIcon.icns                 # High-resolution macOS application icon bundle
 │   └── AppIcon.png                  # Documentation icon preview
