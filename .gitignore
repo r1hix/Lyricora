@@ -34,6 +34,10 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
+# Rust Core & Generated Bindings
+core/target/
+bindings/
+
 # Graphify Dev Index: Ignore heavy local caches while tracking architecture reports
 graphify-out/cache/
 graphify-out/*.sig
