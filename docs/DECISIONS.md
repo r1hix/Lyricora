@@ -6,6 +6,18 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Phase 3 (Windows): SMTC observer (`windows` 0.101) with cross-platform mapping module
+- **Context**: Implementing the Windows SMTC playback backend in `platform-media/` while keeping macOS/Linux builds free of WinRT dependencies and keeping mapping logic testable on all platforms.
+- **Decision**:
+  - Put `windows = "0.101"` (`Foundation`, `Foundation_Collections`, `Media_Control`) under `[target.'cfg(target_os = "windows")'.dependencies]` so non-Windows builds never fetch or compile WinRT crates.
+  - Split pure SMTC normalization (`windows_mapping.rs`: `PlaybackStatus` mapping, 100 ns `TimeSpan` tick conversion relative to `start_time_100ns`, deterministic `smtc:` track ID synthesis, Spotify session selection) out of `#[cfg(target_os = "windows")] pub mod windows` so all mapping tests execute on macOS and Linux.
+  - Emit `artwork_url: None` from SMTC so desktop shells fall back to `lyricora-core`'s shared iTunes Search lookup (`artwork.rs`) rather than decoding WinRT thumbnail streams inside the observer.
+  - Use synchronous WinRT `TypedEventHandler` callbacks with token cleanup on detach/shutdown, avoiding an extra Tokio runtime requirement on Windows.
+- **Rejected Alternatives**:
+  - Decoding SMTC thumbnail `IRandomAccessStreamReference` to disk/data URLs inside `platform-media`: adds extra WinRT stream/storage features and diverges from the spec's iTunes fallback.
+  - Putting `windows` in unconditional `[dependencies]`: breaks non-Windows builds.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 3 (Linux): MPRIS D-Bus observer (`zbus` 6) with cross-platform mapping module
 - **Context**: Implementing the Linux MPRIS playback backend in `platform-media/` while ensuring tests execute on macOS and D-Bus dependencies are never built on macOS or Windows.
 - **Decision**:
