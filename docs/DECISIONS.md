@@ -6,6 +6,17 @@ Record architectural **decisions** and **defers** made by agents during developm
 
 ## Decisions
 
+### 2026-12-30 — Phase 3 (Linux): MPRIS D-Bus observer (`zbus` 6) with cross-platform mapping module
+- **Context**: Implementing the Linux MPRIS playback backend in `platform-media/` while ensuring tests execute on macOS and D-Bus dependencies are never built on macOS or Windows.
+- **Decision**:
+  - Put `zbus = "6.11"` (with `default-features = false, features = ["tokio"]`), `futures-util`, and `tokio` under `[target.'cfg(target_os = "linux")'.dependencies]` so non-Linux builds never fetch or compile D-Bus crates.
+  - Split pure MPRIS normalization (`linux_mapping.rs`: `PlaybackStatus`, microsecond-to-second clamping, `/com/spotify/track/<id>` → `spotify:track:<id>`, artist joining, artwork URL trimming, `NameOwnerChanged` classification) out of `#[cfg(target_os = "linux")] pub mod linux` so all mapping tests execute on macOS and Windows.
+  - In `linux.rs`, use `DBusProxy::list_names()` + `receive_name_owner_changed()`, `PropertiesProxy::receive_properties_changed()`, and `Seeked` signal streaming on `org.mpris.MediaPlayer2.Player`, re-syncing state on attach to avoid missing transitions between discovery and subscription.
+- **Rejected Alternatives**:
+  - Putting `zbus` in unconditional `[dependencies]`: breaks Windows builds and bloats macOS dependencies.
+  - Gating MPRIS parsing helpers behind `cfg(target_os = "linux")`: would prevent unit tests from verifying MPRIS mapping on macOS dev machines.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Cross-platform GitHub Actions CI for `dev`
 - **Context**: Phase 3 adds `#[cfg(target_os = "linux")]` (`zbus`) and `#[cfg(target_os = "windows")]` (`windows`) backends that cannot be compiled on local macOS toolchains.
 - **Decision**:

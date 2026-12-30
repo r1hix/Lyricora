@@ -1,6 +1,10 @@
 pub mod adapter;
 pub mod error;
 pub mod filter;
+pub mod linux_mapping;
+
+#[cfg(target_os = "linux")]
+pub mod linux;
 
 pub use adapter::{
     poll_once, sanitize_position_secs, MediaEventEmitter, MediaSessionAdapter, MonotonicClock,
