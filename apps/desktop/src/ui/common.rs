@@ -3,6 +3,7 @@ use iced::widget::{button, container, mouse_area, row, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Radians, Theme};
 use lyricora_core::models::PlaybackStatus;
 
+use crate::settings::ViewMode;
 use crate::state::DesktopAppState;
 use crate::Message;
 
@@ -32,14 +33,25 @@ pub fn top_drag_bar(state: &DesktopAppState) -> Element<'_, Message> {
         .size(11)
         .color(Color::from_rgba(1.0, 1.0, 1.0, 0.78));
 
-    let next_mode = state.view_mode.toggle();
-    let mode_btn = button(text(next_mode.short_label()).size(10))
-        .padding([2, 8])
-        .style(pill_button(
-            Color::from_rgba8(0x4e, 0xa8, 0xde, 0.55),
-            Color::WHITE,
-        ))
-        .on_press(Message::SetViewMode(next_mode));
+    let mode_controls: Element<'_, Message> = {
+        let mut buttons = row![].spacing(4).align_y(Alignment::Center);
+        for mode in [ViewMode::MiniHud, ViewMode::FullOverlay, ViewMode::AmbientCanvas] {
+            let active = state.view_mode == mode;
+            let btn = button(text(mode.short_label()).size(10))
+                .padding([2, 7])
+                .style(pill_button(
+                    if active {
+                        Color::from_rgba8(0x4e, 0xa8, 0xde, 0.72)
+                    } else {
+                        Color::from_rgba(1.0, 1.0, 1.0, 0.12)
+                    },
+                    Color::WHITE,
+                ))
+                .on_press(Message::SetViewMode(mode));
+            buttons = buttons.push(btn);
+        }
+        buttons.into()
+    };
 
     let pin_btn = button(text(if state.always_on_top { "Pin" } else { "Unpin" }).size(10))
         .padding([2, 8])
@@ -82,7 +94,7 @@ pub fn top_drag_bar(state: &DesktopAppState) -> Element<'_, Message> {
             status_dot,
             header_title,
             container(text("")).width(Length::Fill),
-            mode_btn,
+            mode_controls,
             pin_btn,
             passthrough_btn,
             close_btn,

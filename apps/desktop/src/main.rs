@@ -24,12 +24,15 @@ fn main() -> iced::Result {
     let blur_flag = args.iter().any(|a| a == "--blur");
     let full_flag = args.iter().any(|a| a == "--full");
     let mini_flag = args.iter().any(|a| a == "--mini");
+    let ambient_flag = args.iter().any(|a| a == "--ambient");
 
     let mut persisted = DesktopSettings::load();
     if blur_flag {
         persisted.use_native_blur = true;
     }
-    if full_flag {
+    if ambient_flag {
+        persisted.view_mode = ViewMode::AmbientCanvas;
+    } else if full_flag {
         persisted.view_mode = ViewMode::FullOverlay;
     } else if mini_flag {
         persisted.view_mode = ViewMode::MiniHud;
@@ -126,8 +129,13 @@ impl LyricoraDesktop {
         let playback = playback_subscription(self.state.demo_mode).map(Message::Playback);
 
         if self.state.is_playing() {
-            // 20 Hz interpolation tick while playing; zero timers when paused/stopped.
-            let tick = iced::time::every(Duration::from_millis(50)).map(|_| Message::Tick);
+            // 30 Hz in Ambient karaoke mode, 20 Hz in Mini/Full; zero timers when paused/stopped.
+            let interval_ms = if self.state.view_mode == ViewMode::AmbientCanvas {
+                33
+            } else {
+                50
+            };
+            let tick = iced::time::every(Duration::from_millis(interval_ms)).map(|_| Message::Tick);
             Subscription::batch([playback, tick])
         } else {
             playback
@@ -270,6 +278,7 @@ impl LyricoraDesktop {
         match self.state.view_mode {
             ViewMode::MiniHud => ui::mini_hud::view(&self.state),
             ViewMode::FullOverlay => ui::full_overlay::view(&self.state),
+            ViewMode::AmbientCanvas => ui::ambient_canvas::view(&self.state),
         }
     }
 }

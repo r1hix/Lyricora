@@ -10,6 +10,7 @@ pub enum ViewMode {
     #[default]
     MiniHud,
     FullOverlay,
+    AmbientCanvas,
 }
 
 impl ViewMode {
@@ -17,24 +18,19 @@ impl ViewMode {
         match self {
             Self::MiniHud => (480.0, 96.0),
             Self::FullOverlay => (460.0, 640.0),
+            Self::AmbientCanvas => (900.0, 620.0),
         }
     }
 
     pub fn is_resizable(self) -> bool {
-        matches!(self, Self::FullOverlay)
-    }
-
-    pub fn toggle(self) -> Self {
-        match self {
-            Self::MiniHud => Self::FullOverlay,
-            Self::FullOverlay => Self::MiniHud,
-        }
+        matches!(self, Self::FullOverlay | Self::AmbientCanvas)
     }
 
     pub fn short_label(self) -> &'static str {
         match self {
             Self::MiniHud => "Mini",
             Self::FullOverlay => "Full",
+            Self::AmbientCanvas => "Amb",
         }
     }
 }
@@ -173,7 +169,7 @@ mod tests {
         let custom = DesktopSettings {
             always_on_top: false,
             use_native_blur: true,
-            view_mode: ViewMode::FullOverlay,
+            view_mode: ViewMode::AmbientCanvas,
         };
         custom.save_to(&path).unwrap();
         assert_eq!(DesktopSettings::load_from(&path), custom);
