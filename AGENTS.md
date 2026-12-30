@@ -34,12 +34,16 @@ This repository maintains a strict two-branch separation of concerns:
   - `Tests/` (Never committed to `master`)
   - `bindings/` (Generated build output; never committed)
   - `graphify-out/` (Never committed to `master`)
+  - `platform-media/` and `apps/` (Kept on `dev` only until Phase 5)
+  - `.github/` (Cross-platform dev CI; kept on `dev` until Phase 5)
   - Test targets in `Package.swift`
 
 ### `dev` Branch (Active Development & Architecture)
 - **Purpose**: All active development, testing, architectural analysis, and debugging.
 - **Allowed Paths**:
   - All paths from `master` (`Sources/`, `core/`, `Resources/`, `build_app.sh`, etc.)
+  - `platform-media/` — Standalone non-macOS playback observer crate (SMTC on Windows, MPRIS on Linux; kept on `dev` until Phase 5).
+  - `.github/workflows/ci.yml` — Cross-platform GitHub Actions CI (`ubuntu-latest`, `windows-latest`, `macos-latest`).
   - `Tests/` — Unit test suite (`Tests/LyricoraTests/`).
   - `Package.swift` — Includes `lyricora_coreFFI`, `LyricoraCoreBindings`, `Lyricora`, and `LyricoraTests` targets.
   - `graphify-out/` — Architecture dependency graphs, community clusters, and reports:
