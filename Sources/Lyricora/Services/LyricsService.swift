@@ -15,7 +15,7 @@ public struct LRCLIBResponse: Codable, Sendable {
 
 @Observable
 @MainActor
-public final class LyricsService {
+public final class LyricsService: LyricsProviding {
     public static let shared = LyricsService()
     
     public private(set) var currentLyrics: LyricsPayload = .empty

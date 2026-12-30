@@ -1,19 +1,19 @@
 {
   "Package.swift": {
-    "mtime": 1790533576.6269426,
-    "seen": 1790535853.631883,
+    "mtime": 1791137252.5690832,
+    "seen": 1798626811.609214,
     "ast_hash": "8b3436c81a46304416e9789152eca57a",
     "semantic_hash": "8b3436c81a46304416e9789152eca57a"
   },
   "Sources/Lyricora/App/LyricoraApp.swift": {
-    "mtime": 1790535252.7358313,
-    "seen": 1790535853.631885,
+    "mtime": 1790535962.037177,
+    "seen": 1798626811.609216,
     "ast_hash": "0f72942e30a4e0bdcad315b2151e4974",
     "semantic_hash": "0f72942e30a4e0bdcad315b2151e4974"
   },
   "Sources/Lyricora/App/WindowManager.swift": {
-    "mtime": 1790534897.2192037,
-    "seen": 1790535853.631886,
+    "mtime": 1790535962.0374572,
+    "seen": 1798626811.6092181,
     "ast_hash": "3ae10ed2f67cfaf203a5db2ad26ff0ac",
     "semantic_hash": "3ae10ed2f67cfaf203a5db2ad26ff0ac"
   },
@@ -24,10 +24,10 @@
     "semantic_hash": "ed04dd266fcc592924aad52894a067cc"
   },
   "Sources/Lyricora/Models/PlaybackState.swift": {
-    "mtime": 1790532156.29433,
-    "seen": 1790532263.625393,
-    "ast_hash": "0302fb364162ec427d42be71bef419cc",
-    "semantic_hash": "0302fb364162ec427d42be71bef419cc"
+    "mtime": 1798626748.2429621,
+    "seen": 1798626811.609258,
+    "ast_hash": "229872cf855bd4071a69d046e0da0ce1",
+    "semantic_hash": "229872cf855bd4071a69d046e0da0ce1"
   },
   "Sources/Lyricora/Rendering/KaraokeTextRenderer.swift": {
     "mtime": 1790276212.1497686,
@@ -36,10 +36,10 @@
     "semantic_hash": "9ee382f2f099d48d7f30f4716ab927c9"
   },
   "Sources/Lyricora/Services/LyricsService.swift": {
-    "mtime": 1790532168.8618543,
-    "seen": 1790532263.625395,
-    "ast_hash": "352fd83d88aa2882430ec8d077af72b0",
-    "semantic_hash": "352fd83d88aa2882430ec8d077af72b0"
+    "mtime": 1798626748.255007,
+    "seen": 1798626811.609285,
+    "ast_hash": "0d7b71e4611256d9f5801f7b8eb919e0",
+    "semantic_hash": "0d7b71e4611256d9f5801f7b8eb919e0"
   },
   "Sources/Lyricora/Services/SleepPreventerService.swift": {
     "mtime": 1790532183.622925,
@@ -48,16 +48,16 @@
     "semantic_hash": "78bea23f9abbed73a1e217ec5f92df6d"
   },
   "Sources/Lyricora/Services/SpotifyObserver.swift": {
-    "mtime": 1790205306.4661114,
-    "seen": 1790532263.625396,
-    "ast_hash": "3e323eaf43b5c4fc9c1baca06b134a18",
-    "semantic_hash": "3e323eaf43b5c4fc9c1baca06b134a18"
+    "mtime": 1798626748.251444,
+    "seen": 1798626811.60931,
+    "ast_hash": "d00e16faee3146c3993fadd808f118a2",
+    "semantic_hash": "d00e16faee3146c3993fadd808f118a2"
   },
   "Sources/Lyricora/Services/TouchBarService.swift": {
-    "mtime": 1790535234.6388853,
-    "seen": 1790535853.6320372,
-    "ast_hash": "088ee71f6689374b3aeaffe773efb6f0",
-    "semantic_hash": "088ee71f6689374b3aeaffe773efb6f0"
+    "mtime": 1798626748.2590096,
+    "seen": 1798626811.6093109,
+    "ast_hash": "fabfc144660fb00850ddc5f25a01212d",
+    "semantic_hash": "fabfc144660fb00850ddc5f25a01212d"
   },
   "Sources/Lyricora/Views/AmbientBackdropView.swift": {
     "mtime": 1790458419.0812953,
@@ -72,10 +72,10 @@
     "semantic_hash": "0845f7dbcc9c5a232922802086597d52"
   },
   "Sources/Lyricora/Views/ContentView.swift": {
-    "mtime": 1790534909.7677293,
-    "seen": 1790535853.6320808,
-    "ast_hash": "b7e452b2a8fed26d77bb8c9b508d01cf",
-    "semantic_hash": "b7e452b2a8fed26d77bb8c9b508d01cf"
+    "mtime": 1798626752.1543815,
+    "seen": 1798626811.609357,
+    "ast_hash": "d64e87c3ab68047d4006a6950875a5b7",
+    "semantic_hash": "d64e87c3ab68047d4006a6950875a5b7"
   },
   "Sources/Lyricora/Views/LyricsView.swift": {
     "mtime": 1790276261.2900338,
@@ -90,10 +90,10 @@
     "semantic_hash": "0bb4238e5fb36d7ae89d16bd8b9f8c9a"
   },
   "Sources/Lyricora/Views/TouchBarLyricsView.swift": {
-    "mtime": 1790276298.30404,
-    "seen": 1790532263.625403,
-    "ast_hash": "b58a6cdefaa5ad38497ad74eedd808b8",
-    "semantic_hash": "b58a6cdefaa5ad38497ad74eedd808b8"
+    "mtime": 1798626748.2640374,
+    "seen": 1798626811.6094022,
+    "ast_hash": "fe7d8ec51837ad8c1ef16dbc86ba5f18",
+    "semantic_hash": "fe7d8ec51837ad8c1ef16dbc86ba5f18"
   },
   "Sources/Lyricora/Views/WindowDragHandle.swift": {
     "mtime": 1790205334.2947168,
@@ -102,15 +102,27 @@
     "semantic_hash": "8cf4f0ff260eb98bfa2c4b3ce67fe399"
   },
   "Tests/LyricoraTests/LyricoraTests.swift": {
-    "mtime": 1790534869.9638467,
-    "seen": 1790535853.6321669,
-    "ast_hash": "7a1f43560529cd3bd91739587f207ee1",
-    "semantic_hash": "7a1f43560529cd3bd91739587f207ee1"
+    "mtime": 1798626748.2711256,
+    "seen": 1798626811.6094248,
+    "ast_hash": "5ef74b1a530b6b4067acf6f3aed23b2d",
+    "semantic_hash": "5ef74b1a530b6b4067acf6f3aed23b2d"
   },
   "build_app.sh": {
-    "mtime": 1790534977.600264,
-    "seen": 1790535853.632168,
-    "ast_hash": "c02e726c50804b9dafb80e13c239e22d",
-    "semantic_hash": "c02e726c50804b9dafb80e13c239e22d"
+    "mtime": 1790799793.379221,
+    "seen": 1798626811.609426,
+    "ast_hash": "c7416807c64b2b9e6af447c0da8d6d9f",
+    "semantic_hash": "c7416807c64b2b9e6af447c0da8d6d9f"
+  },
+  "Sources/Lyricora/Models/UIModes.swift": {
+    "mtime": 1798626748.245687,
+    "seen": 1798626811.609259,
+    "ast_hash": "3444ec7a66688e2cc8023e00c9fcecfb",
+    "semantic_hash": "3444ec7a66688e2cc8023e00c9fcecfb"
+  },
+  "Sources/Lyricora/Services/ServiceProtocols.swift": {
+    "mtime": 1798626748.2482328,
+    "seen": 1798626811.6092858,
+    "ast_hash": "5ec6203979dddb25f728347899789841",
+    "semantic_hash": "5ec6203979dddb25f728347899789841"
   }
 }

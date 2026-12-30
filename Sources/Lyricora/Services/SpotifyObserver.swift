@@ -6,7 +6,7 @@ import Observation
 
 @Observable
 @MainActor
-public final class SpotifyObserver {
+public final class SpotifyObserver: PlaybackSource {
     public static let shared = SpotifyObserver()
     
     // MARK: - Published State

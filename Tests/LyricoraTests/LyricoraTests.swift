@@ -92,6 +92,7 @@ final class LyricoraTests: XCTestCase {
         XCTAssertEqual(next[2].rawText, "Line 6")
     }
     
+    #if os(macOS)
     func testTouchBarModes() {
         let service = TouchBarService.shared
         service.setMode(.off)
@@ -108,6 +109,17 @@ final class LyricoraTests: XCTestCase {
         
         service.cycleMode()
         XCTAssertEqual(service.mode, .off)
+    }
+    #endif
+
+    func testCoreProtocolConformances() {
+        let playbackSource: any PlaybackSource = SpotifyObserver.shared
+        XCTAssertEqual(playbackSource.interpolatedPosition(at: 0.0), playbackSource.anchorPosition)
+
+        let lyricsProvider: any LyricsProviding = LyricsService()
+        XCTAssertEqual(lyricsProvider.currentLyrics, .empty)
+        XCTAssertFalse(lyricsProvider.isLoading)
+        XCTAssertNil(lyricsProvider.errorMessage)
     }
     
     func testRTLScriptDetection() {
