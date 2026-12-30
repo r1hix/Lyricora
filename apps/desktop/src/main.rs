@@ -1,5 +1,6 @@
 mod playback;
 mod settings;
+mod sleep;
 mod state;
 mod ui;
 
@@ -15,6 +16,7 @@ use lyricora_platform_media::{CorePlaybackState, MonotonicClock, SystemMonotonic
 
 use crate::playback::playback_subscription;
 use crate::settings::{cache_dir, DesktopSettings, ViewMode};
+use crate::sleep::SleepPreventer;
 use crate::state::{demo_track_and_lyrics, DesktopAppState};
 use crate::ui::full_overlay::lyrics_scroll_id;
 
@@ -74,6 +76,7 @@ struct LyricoraDesktop {
     core: Option<Arc<LyricoraCore>>,
     playback_state: CorePlaybackState,
     clock: SystemMonotonicClock,
+    sleep_preventer: SleepPreventer,
     settings: DesktopSettings,
     state: DesktopAppState,
 }
@@ -89,6 +92,7 @@ pub enum Message {
     StartDrag,
     SetViewMode(ViewMode),
     SeekDemo(f64),
+    TogglePreventSleep,
     ToggleAlwaysOnTop,
     TriggerClickThrough,
     RestoreClickThrough,
@@ -106,10 +110,18 @@ impl LyricoraDesktop {
             }
         };
 
+        let mut sleep_preventer = SleepPreventer::new_platform();
+        if settings.prevent_sleep {
+            if let Err(err) = sleep_preventer.set_enabled(true) {
+                eprintln!("[lyricora-desktop] Failed to enable sleep prevention: {err}");
+            }
+        }
+
         let state = DesktopAppState::new(
             settings.view_mode,
             settings.always_on_top,
             settings.use_native_blur,
+            sleep_preventer.is_enabled(),
             demo_mode,
         );
 
@@ -118,6 +130,7 @@ impl LyricoraDesktop {
                 core,
                 playback_state: CorePlaybackState::new(),
                 clock: SystemMonotonicClock::new(),
+                sleep_preventer,
                 settings,
                 state,
             },
@@ -226,6 +239,22 @@ impl LyricoraDesktop {
                 self.state
                     .seek_demo_to(target_secs, &self.playback_state, now_ns);
                 self.maybe_scroll_task(true)
+            }
+            Message::TogglePreventSleep => {
+                let target = !self.state.prevent_sleep;
+                match self.sleep_preventer.set_enabled(target) {
+                    Ok(()) => {
+                        self.state.prevent_sleep = self.sleep_preventer.is_enabled();
+                        self.settings.prevent_sleep = self.state.prevent_sleep;
+                        if let Err(err) = self.settings.save() {
+                            eprintln!("[lyricora-desktop] Failed to persist settings: {err}");
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("[lyricora-desktop] Sleep prevention toggle failed: {err}");
+                    }
+                }
+                Task::none()
             }
             Message::ToggleAlwaysOnTop => {
                 self.state.always_on_top = !self.state.always_on_top;

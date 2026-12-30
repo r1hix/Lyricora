@@ -53,6 +53,18 @@ pub fn top_drag_bar(state: &DesktopAppState) -> Element<'_, Message> {
         buttons.into()
     };
 
+    let awake_btn = button(text("Awake").size(10))
+        .padding([2, 7])
+        .style(pill_button(
+            if state.prevent_sleep {
+                Color::from_rgba8(0x1d, 0xb9, 0x54, 0.72)
+            } else {
+                Color::from_rgba(1.0, 1.0, 1.0, 0.14)
+            },
+            Color::WHITE,
+        ))
+        .on_press(Message::TogglePreventSleep);
+
     let pin_btn = button(text(if state.always_on_top { "Pin" } else { "Unpin" }).size(10))
         .padding([2, 8])
         .style(pill_button(
@@ -95,11 +107,12 @@ pub fn top_drag_bar(state: &DesktopAppState) -> Element<'_, Message> {
             header_title,
             container(text("")).width(Length::Fill),
             mode_controls,
+            awake_btn,
             pin_btn,
             passthrough_btn,
             close_btn,
         ]
-        .spacing(6)
+        .spacing(5)
         .align_y(Alignment::Center)
         .width(Length::Fill),
     )
