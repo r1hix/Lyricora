@@ -1,0 +1,10 @@
+[package]
+name = "lyricora-platform-media"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Cross-platform OS media session observers (SMTC on Windows, MPRIS on Linux) emitting normalized lyricora-core playback events"
+
+[dependencies]
+lyricora-core = { path = "../core" }
+thiserror = "2.0"

@@ -17,6 +17,18 @@ Record architectural **decisions** and **defers** made by agents during developm
   - Installing Linux/Windows cross-compile toolchains only on macOS runners: native runners verify WinRT and D-Bus targets directly with less setup fragility.
 - **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
 
+### 2026-12-30 — Phase 3: Standalone `platform-media/` crate and event emitter scaffold
+- **Context**: Starting Phase 3 of the Rust cross-platform migration with separate feature branches per component (scaffold, Linux MPRIS, Windows SMTC) while keeping `master` and macOS builds untouched.
+- **Decision**:
+  - Kept `platform-media/` as a standalone crate (`lyricora-platform-media`) with a path dependency `lyricora-core = { path = "../core" }` instead of introducing a root Cargo workspace, so `master` continues to exclude `platform-media/` until Phase 5 without breaking `core/`.
+  - Split Phase 3 into separate feature branches: `feat/platform-media-scaffold` (shared abstractions & mock tests), `feat/platform-media-linux-mpris` (off scaffold), and `feat/platform-media-windows-smtc` (off scaffold).
+  - Centralized Spotify-only filtering in `filter.rs` (`org.mpris.MediaPlayer2.spotify` plus instance-qualified `.spotify.<instance>` on Linux, rejecting `spotifyd`; case-insensitive substring `"spotify"` on Windows SMTC `SourceAppUserModelId`).
+  - Added `MediaEventEmitter<O: PlaybackObserver>` with deterministic `MonotonicClock` injection and `MediaSessionAdapter` + `poll_once` for trait-based mock testing against `CorePlaybackState`.
+- **Rejected Alternatives**:
+  - Root Cargo workspace listing `core` and `platform-media`: would pollute `master` or break builds when `platform-media/` is excluded on `master`.
+  - Bundling scaffold, Linux MPRIS, and Windows SMTC into a single branch: harder to review and violates per-feature branching.
+- **Ref**: [CROSS_PLATFORM_RUST_SPEC.md](CROSS_PLATFORM_RUST_SPEC.md)
+
 ### 2026-12-30 — Phase 2 QA fix: Touch Bar mode switching and off-mode reset
 - **Context**: QA found two pre-existing Touch Bar bugs: switching modes from Line by Line left the modal bar stuck, and setting mode to Off did not dismiss the override back to macOS defaults.
 - **Decision**:
