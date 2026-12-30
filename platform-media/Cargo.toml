@@ -12,7 +12,7 @@ thiserror = "2.0"
 [target.'cfg(target_os = "linux")'.dependencies]
 futures-util = "0.3"
 tokio = { version = "1.55", features = ["sync", "macros"] }
-zbus = { version = "6.11", default-features = false, features = ["tokio"] }
+zbus = { version = "6.11", default-features = false, features = ["tokio", "proxy"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.101", features = [

@@ -77,13 +77,7 @@ impl MprisSpotifyObserver {
             if let Some(bus_name) = active_bus.clone() {
                 let props_proxy = PropertiesProxy::builder(&connection)
                     .destination(bus_name.as_str())
-                    .map_err(|e| MediaError::Protocol {
-                        message: e.to_string(),
-                    })?
                     .path(MPRIS_OBJECT_PATH)
-                    .map_err(|e| MediaError::Protocol {
-                        message: e.to_string(),
-                    })?
                     .build()
                     .await
                     .map_err(|e| MediaError::Connection {
@@ -137,7 +131,7 @@ impl MprisSpotifyObserver {
                                 match classify_mpris_owner_change(
                                     self.filter,
                                     args.name().as_str(),
-                                    args.new_owner().as_deref().unwrap_or(""),
+                                    args.new_owner().as_ref().map(|u| u.as_str()).unwrap_or(""),
                                 ) {
                                     MprisOwnerAction::Detach { bus_name: gone } if gone == bus_name => {
                                         active_bus = None;
@@ -195,7 +189,7 @@ impl MprisSpotifyObserver {
                             if let MprisOwnerAction::Attach { bus_name } = classify_mpris_owner_change(
                                 self.filter,
                                 args.name().as_str(),
-                                args.new_owner().as_deref().unwrap_or(""),
+                                args.new_owner().as_ref().map(|u| u.as_str()).unwrap_or(""),
                             ) {
                                 active_bus = Some(bus_name);
                             }
@@ -244,7 +238,7 @@ async fn read_player_snapshot(
         .await
         .unwrap_or_default();
 
-    let meta = decode_mpris_metadata(&raw_meta);
+    let meta = decode_mpris_metadata(raw_meta);
     Ok(NormalizedMediaState {
         track: mpris_metadata_to_track(&meta),
         status: parse_mpris_playback_status(&status_str),
@@ -252,36 +246,36 @@ async fn read_player_snapshot(
     })
 }
 
-fn decode_mpris_metadata(map: &HashMap<String, OwnedVariant>) -> MprisMetadata {
+fn decode_mpris_metadata(mut map: HashMap<String, OwnedVariant>) -> MprisMetadata {
     let track_id = map.get("mpris:trackid").and_then(|v| {
-        ObjectPath::try_from(v.clone())
+        <&ObjectPath<'_>>::try_from(v)
             .ok()
-            .map(|p| p.to_string())
-            .or_else(|| String::try_from(v.clone()).ok())
+            .map(|p| p.as_str().to_string())
+            .or_else(|| <&str>::try_from(v).ok().map(ToOwned::to_owned))
     });
 
     let title = map
         .get("xesam:title")
-        .and_then(|v| String::try_from(v.clone()).ok());
+        .and_then(|v| <&str>::try_from(v).ok().map(ToOwned::to_owned));
 
     let artists = map
-        .get("xesam:artist")
-        .and_then(|v| Vec::<String>::try_from(v.clone()).ok())
+        .remove("xesam:artist")
+        .and_then(|v| Vec::<String>::try_from(v).ok())
         .unwrap_or_default();
 
     let album = map
         .get("xesam:album")
-        .and_then(|v| String::try_from(v.clone()).ok());
+        .and_then(|v| <&str>::try_from(v).ok().map(ToOwned::to_owned));
 
     let length_micros = map.get("mpris:length").and_then(|v| {
-        i64::try_from(v.clone())
+        i64::try_from(v)
             .ok()
-            .or_else(|| u64::try_from(v.clone()).ok().map(|n| n.min(i64::MAX as u64) as i64))
+            .or_else(|| u64::try_from(v).ok().map(|n| n.min(i64::MAX as u64) as i64))
     });
 
     let art_url = map
         .get("mpris:artUrl")
-        .and_then(|v| String::try_from(v.clone()).ok());
+        .and_then(|v| <&str>::try_from(v).ok().map(ToOwned::to_owned));
 
     MprisMetadata {
         track_id,
